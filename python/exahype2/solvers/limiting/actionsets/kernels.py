@@ -17,7 +17,7 @@ def reset_troubled_markers():
 def compute_local_min_and_max_and_project():
     return """
     constexpr int numberOfObservables = repositories::{{SOLVER_INSTANCE}}.NumberOfDMPObservables;
-    double localMinPerVariables[numberOfObservables], localMaxPerVariables[numberOfObservables];
+    {{LIMITER_PRECISION}} localMinPerVariables[numberOfObservables], localMaxPerVariables[numberOfObservables];
     kernels::limiter::findCellLocalMinAndMax(
       repositories::{{SOLVER_INSTANCE}},
       fineGridCell{{SOLVER_NAME}}Q_old.value,
@@ -45,8 +45,8 @@ def check_troubledness(usePAC, useDMP, useTroubledMarkers):
     """
     template_DMP = """
     constexpr int numberOfObservables = repositories::{{SOLVER_INSTANCE}}.NumberOfDMPObservables;
-    double boundaryMinPerVariables[2*Dimensions*numberOfObservables];
-    double boundaryMaxPerVariables[2*Dimensions*numberOfObservables];
+    {{LIMITER_PRECISION}} boundaryMinPerVariables[2*Dimensions*numberOfObservables];
+    {{LIMITER_PRECISION}} boundaryMaxPerVariables[2*Dimensions*numberOfObservables];
 
     for(int d=0; d<Dimensions; d++){
         std::copy_n(fineGridFaces{{SOLVER_NAME}}Q_min_and_max(d).value,                                 numberOfObservables, &boundaryMinPerVariables[d*numberOfObservables]);
@@ -59,8 +59,8 @@ def check_troubledness(usePAC, useDMP, useTroubledMarkers):
     isUnTroubled &= kernels::limiter::discreteMaximumPrincipleAndMinAndMaxSearch(
       repositories::{{SOLVER_INSTANCE}},
       luh,
-      repositories::{{SOLVER_INSTANCE}}.RelaxationParameter, //const double relaxationParameter
-      repositories::{{SOLVER_INSTANCE}}.DifferencesScaling, //const double differenceScaling
+      repositories::{{SOLVER_INSTANCE}}.RelaxationParameter, //const {{LIMITER_PRECISION}} relaxationParameter
+      repositories::{{SOLVER_INSTANCE}}.DifferencesScaling, //const {{LIMITER_PRECISION}} differenceScaling
       boundaryMinPerVariables,
       boundaryMaxPerVariables
     );

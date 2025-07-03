@@ -12,32 +12,32 @@ namespace {{ item }} {
 
 void projectOnFVLimiterSpaceWithHalo(
   const {{REGULAR_SOLVER_STORAGE_PRECISION}}* const   luh,
-  double* const                                       lim
+  {{LIMITER_SOLVER_STORAGE_PRECISION}}* const         lim
 );
 
 void projectOnFVLimiterSpaceWithoutHalo(
   const {{REGULAR_SOLVER_STORAGE_PRECISION}}* const   luh,
-  double* const                                       lim
+  {{LIMITER_SOLVER_STORAGE_PRECISION}}* const         lim
 );
 
 void projectOnDGSpaceFromFVWithHalo(
-  const double* const                                 lim,
+  const {{LIMITER_SOLVER_STORAGE_PRECISION}}* const   lim,
   {{REGULAR_SOLVER_STORAGE_PRECISION}}* const         luh
 );
 
 void projectOnDGSpaceFromFVWithoutHalo(
-  const double* const                                 lim,
+  const {{LIMITER_SOLVER_STORAGE_PRECISION}}* const   lim,
   {{REGULAR_SOLVER_STORAGE_PRECISION}}* const         luh
 );
 
 void projectOnFVSpaceWithHaloFromFVWithoutHalo(
-  const double* const                                 fvWithoutHalo,
-  double* const                                       fvWithHalo
+  const {{LIMITER_SOLVER_STORAGE_PRECISION}}* const   fvWithoutHalo,
+  {{LIMITER_SOLVER_STORAGE_PRECISION}}* const         fvWithHalo
 );
 
 void projectOnFVSpaceWithoutHaloFromFVWithHalo(
-  double* const                                       fvWithoutHalo,
-  const double* const                                 fvWithHalo
+  {{LIMITER_SOLVER_STORAGE_PRECISION}}* const         fvWithoutHalo,
+  const {{LIMITER_SOLVER_STORAGE_PRECISION}}* const   fvWithHalo
 );
 
 bool isPhysicallyAdmissible(
@@ -51,24 +51,24 @@ bool isPhysicallyAdmissible(
 bool discreteMaximumPrincipleAndMinAndMaxSearch(
   {{FULL_QUALIFIED_SOLVER_NAME}}&                     solver,
   const {{REGULAR_SOLVER_STORAGE_PRECISION}}* const   luh,
-  const double                                        relaxationParameter,
-  const double                                        differenceScaling,
-  double*                                             boundaryMinPerObservable,
-  double*                                             boundaryMaxPerObservable
+  const {{LIMITER_PRECISION}}                         relaxationParameter,
+  const {{LIMITER_PRECISION}}                         differenceScaling,
+  {{LIMITER_PRECISION}} *                             boundaryMinPerObservable,
+  {{LIMITER_PRECISION}} *                             boundaryMaxPerObservable
 );
 
 void findCellLocalLimiterMinAndMax(
   {{FULL_QUALIFIED_SOLVER_NAME}}&                     solver,
-  const double* const                                 lim,
-  double* const                                       localMinPerObservable,
-  double* const                                       localMaxPerObservable
+  const {{LIMITER_SOLVER_STORAGE_PRECISION}}* const   lim,
+  {{LIMITER_PRECISION}} * const                       localMinPerObservable,
+  {{LIMITER_PRECISION}} * const                       localMaxPerObservable
 );
 
 void findCellLocalMinAndMax(
   {{FULL_QUALIFIED_SOLVER_NAME}}&                     solver,
   const {{REGULAR_SOLVER_STORAGE_PRECISION}}* const   luh,
-  double* const                                       localMinPerObservable,
-  double* const                                       localMaxPerObservable
+  {{LIMITER_PRECISION}} * const                       localMinPerObservable,
+  {{LIMITER_PRECISION}} * const                       localMaxPerObservable
 );
 
 {% for item in NAMESPACE -%}

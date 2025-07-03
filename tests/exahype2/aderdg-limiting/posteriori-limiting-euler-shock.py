@@ -22,11 +22,11 @@ min_level = 3
 max_depth = 0
 ndof = 6
 order = ndof - 1
-end_time = 0.1
+end_time = 0.5
 CFL = 0.5
 unknowns = {"rho": 1, "rhoU": 1, "rhoV": 1, "rhoE": 1}
 auxiliary = {}
-plot_interval = 0.00  # 0.05
+plot_interval = 0.05  # 0.05
 
 offset = [-1.0, -1.0, -1.0][0:dimensions]
 size = [2.0, 2.0, 2.0][0:dimensions]
@@ -186,7 +186,7 @@ if use_limiting:
     )
     project.add_solver(limiter)
 
-project.set_output_path("solutions")
+project.set_output_path("solutions_fp64")
 
 project.set_global_simulation_parameters(
     dimensions=dimensions,

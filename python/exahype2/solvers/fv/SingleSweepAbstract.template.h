@@ -16,6 +16,7 @@
 #include "tarch/multicore/BooleanSemaphore.h"
 
 #include <algorithm>
+#include <stdfloat>
 
 {% if USE_VARIABLE_SHORTCUT is sameas True %}
 #include "VariableShortcuts{{SOLVER_NAME}}.h"

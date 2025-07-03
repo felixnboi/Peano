@@ -2,6 +2,8 @@
 // use, please see the copyright notice at www.peano-framework.org
 #pragma once
 
+#include <stdfloat>
+
 #include "Constants.h"
 
 #include "exahype2/Solver.h"
@@ -147,20 +149,20 @@ class {{NAMESPACE | join("::")}}::{{CLASSNAME}}: public ::exahype2::Solver {
         * Only exists for the generated kernels, should never be called
         */
        template<typename T>
-        void mapDiscreteMaximumPrincipleObservables(double* const observables, const T* const Q) const {
+        void mapDiscreteMaximumPrincipleObservables({{LIMITER_PRECISION}}* const observables, const T* const Q) const {
           ::tarch::triggerNonCriticalAssertion( __FILE__, __LINE__, "map discrete maximum principle observables was called, it should never be.", "" );
         }
 
         /**
         * Only exists for the generated kernels, should never be called
         */
-        double getDiscreteMaximumPrincipleRelaxationParameter(
-          const double& specifiedRelaxationParameter,
+        {{LIMITER_PRECISION}} getDiscreteMaximumPrincipleRelaxationParameter(
+          const {{LIMITER_PRECISION}}& specifiedRelaxationParameter,
           const int&    observable,
-          const double& localMin,
-          const double& localMax,
-          const double& boundaryMinPerObservable,
-          const double& previousMax) const {
+          const {{LIMITER_PRECISION}}& localMin,
+          const {{LIMITER_PRECISION}}& localMax,
+          const {{LIMITER_PRECISION}}& boundaryMinPerObservable,
+          const {{LIMITER_PRECISION}}& previousMax) const {
             ::tarch::triggerNonCriticalAssertion( __FILE__, __LINE__, "get discrete maximum principle relaxation parameter was called, it should never be.", "" );
             return 0.0;
         }

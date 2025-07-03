@@ -13,6 +13,13 @@ import exahype2.solvers.fv.actionsets
 from exahype2.solvers import PDETerms
 from exahype2.solvers.Storage import Storage
 
+PrecisionType = {
+    "float":  "float",
+    "double" : "double",
+    "bfp16": "__bf16",
+    "fp16": "_Float16"
+}
+
 class FV(object):
     """!
     Abstract finite volume solver step sizes that works on patch-based AMR with a halo layer of one.
@@ -327,8 +334,9 @@ class FV(object):
         self._interpolation = "piecewise_constant"
         self._restriction = "averaging"
 
-        self._compute_precision = "double"
-        self._storage_precision = "double"
+        self._compute_precision = PrecisionType["double"]
+        self._storage_precision = PrecisionType["double"]
+        self._precision = PrecisionType["double"]
 
         self._baseline_action_set_descend_invocation_order = baseline_action_set_descend_invocation_order
 
@@ -1466,8 +1474,9 @@ The finest mesh width of """
         self._solver_constants += datastring + "\n"
 
     def set_solver_precisions(self, storage_precision="double", compute_precision="double"):
-      self._storage_precision = storage_precision
-      self._compute_precision = compute_precision
+      self._storage_precision = PrecisionType[storage_precision]
+      self._compute_precision = PrecisionType[compute_precision]
+      self._precision = PrecisionType[storage_precision]
       self.set_implementation()
       self.create_data_structures()
 

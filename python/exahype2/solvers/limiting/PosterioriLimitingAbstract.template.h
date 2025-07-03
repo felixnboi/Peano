@@ -2,6 +2,8 @@
 // use, please see the copyright notice at www.peano-framework.org
 #pragma once
 
+#include <stdfloat>
+
 #include "Constants.h"
 
 #include "exahype2/Solver.h"
@@ -156,7 +158,7 @@ class {{NAMESPACE | join("::")}}::{{CLASSNAME}}: public ::exahype2::Solver {
         * See superclass for function's semantics.
         */
         template<typename T>
-        void mapDiscreteMaximumPrincipleObservables(double* const observables, const T* const Q) const {
+        void mapDiscreteMaximumPrincipleObservables({{LIMITER_PRECISION}}* const observables, const T* const Q) const {
           if (NumberOfDMPObservables>0) {
             for(int i=0; i<NumberOfDMPObservables; i++){
               observables[i] = Q[i];
@@ -169,13 +171,13 @@ class {{NAMESPACE | join("::")}}::{{CLASSNAME}}: public ::exahype2::Solver {
         *
         * See superclass for function's semantics.
         */
-        double getDiscreteMaximumPrincipleRelaxationParameter(
-            const double& specifiedRelaxationParameter,
+        {{LIMITER_PRECISION}} getDiscreteMaximumPrincipleRelaxationParameter(
+            const {{LIMITER_PRECISION}}& specifiedRelaxationParameter,
             const int&    observable,
-            const double& localMin,
-            const double& localMax,
-            const double& boundaryMinPerObservable,
-            const double& previousMax) const {
+            const {{LIMITER_PRECISION}}& localMin,
+            const {{LIMITER_PRECISION}}& localMax,
+            const {{LIMITER_PRECISION}}& boundaryMinPerObservable,
+            const {{LIMITER_PRECISION}}& previousMax) const {
           return specifiedRelaxationParameter;
         }
 

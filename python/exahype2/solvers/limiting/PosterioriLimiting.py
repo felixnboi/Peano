@@ -18,6 +18,13 @@ from exahype2.solvers.aderdg.ADERDG import get_face_overlap_merge_implementation
 from .actionsets import (SaveNewCellData, SpreadLimiterStatus,
     CopyAndConvertPatch, VerifyTroubledness)
 
+PrecisionType = {
+    "float":  "float",
+    "double" : "double",
+    "bfp16": "__bf16",
+    "fp16": "_Float16"
+}
+
 class PosterioriLimiting(object):
     # Initialisation stores the key information about the solver and initialises a number of variables for later usage
     def __init__(
@@ -31,6 +38,8 @@ class PosterioriLimiting(object):
         physical_admissibility_criterion  = PDETerms.None_Implementation
     ):
         self._name = name
+
+        self._precision = PrecisionType["double"]
 
         # Respectively solver to be used in stable regions and solver to be used in unstable regions
         self._regular_solver = regular_solver
@@ -515,6 +524,11 @@ Type:                   """
     def add_entries_to_text_replacement_dictionary(self, d):
         pass
 
+    def set_limiter_precisions(self, precision):
+        self._precision = PrecisionType[precision]
+        self.create_data_structures()
+        self.create_action_sets()
+
     """
     Generates a dictionary of "words" that will later be used in various templates to fill these out by adding
     information from the solver or which was specified by the user.
@@ -534,7 +548,9 @@ Type:                   """
         d["REGULAR_SOLVER_UNKNOWN_IDENTIFIER"] = self._regular_solver._unknown_identifier()
         d["LIMITER_SOLVER_UNKNOWN_IDENTIFIER"] = self._limiter_solver._unknown_identifier()
 
-        d["REGULAR_SOLVER_STORAGE_PRECISION"] = self._regular_solver._solution_persistent_storage_precision
+        d["REGULAR_SOLVER_STORAGE_PRECISION"] = self._regular_solver._precision
+        d["LIMITER_SOLVER_STORAGE_PRECISION"] = self._limiter_solver._precision
+        d["LIMITER_PRECISION"] = self._precision
 
         d["ALIGNMENT"]          = Architectures.get_alignment(self._regular_solver._architecture)
         d["SIMD_WIDTH"]         = Architectures.get_simd_width(self._regular_solver._architecture)

@@ -154,6 +154,7 @@ class ADERDG(object):
         self._solution_persistent_storage_precision = PrecisionType["double"]
         self._precompute_picard_precision           = False
         self._use_half_precision                    = False
+        self._precision = PrecisionType["double"]
 
         # Whether or not to plot information about the grid as well as information about the content of the patches
         self._plot_grid_properties = plot_grid_properties
@@ -1406,6 +1407,7 @@ Material parameters:    """
                 self._precompute_picard_precision           = PrecisionType[precision]
                 self._solution_persistent_storage_precision = PrecisionType[precision]
                 self._corrector_computation_precision       = PrecisionType[precision]
+                self._precision = PrecisionType[precision]
 
         if solution_persistent_storage_precision != False:
             if solution_persistent_storage_precision not in PrecisionType.keys():

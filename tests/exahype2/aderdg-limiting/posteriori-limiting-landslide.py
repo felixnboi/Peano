@@ -22,8 +22,8 @@ min_level = 4
 max_depth = 0
 ndof = 5  # number of nodes per dim
 order = ndof - 1
-end_time = 0.1
-plot_interval = 0.00  # 0.05
+end_time = 0.25
+plot_interval = 0.05  # 0.05
 CFL = 0.5
 unknowns = {"h": 1, "hu": 1, "hv": 1, "z": 1}
 auxiliary = {}
@@ -364,7 +364,7 @@ else:
 
 if use_aderdg:
     aderdg_solver = exahype2.solvers.aderdg.GlobalAdaptiveTimeStep(
-        name="ADERDGSolver",
+        name="ADERDGSolver_fp64",
         order=order,
         unknowns=unknowns,
         auxiliary_variables=auxiliary,
@@ -385,7 +385,7 @@ if use_aderdg:
 
 if use_fv:
     fv_solver = exahype2.solvers.fv.godunov.GlobalAdaptiveTimeStep(
-        name="FVSolver",
+        name="FVSolver_fp64",
         patch_size=2 * order + 1,
         unknowns=unknowns,
         auxiliary_variables=auxiliary,
@@ -407,7 +407,7 @@ if use_fv:
 
 if use_limiting:
     limiter = exahype2.solvers.limiting.PosterioriLimiting(
-        name="LimitingSolver",
+        name="LimitingSolver_fp64",
         regular_solver=aderdg_solver,
         limiting_solver=fv_solver,
         number_of_dmp_observables=number_of_dmp_observables,
@@ -417,7 +417,7 @@ if use_limiting:
     )
     project.add_solver(limiter)
 
-project.set_output_path("solutions")
+project.set_output_path("solutions_landslide")
 project.set_global_simulation_parameters(
     dimensions=dimensions,
     offset=offset[0:dimensions],

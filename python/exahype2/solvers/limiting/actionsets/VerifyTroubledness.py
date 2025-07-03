@@ -32,8 +32,8 @@ class VerifyTroubledness(AbstractLimiterActionSet):
 
         {% if USE_DMP %}
         constexpr int numberOfObservables = repositories::{{SOLVER_INSTANCE}}.NumberOfDMPObservables;
-        double boundaryMinPerVariables[2*Dimensions*numberOfObservables];
-        double boundaryMaxPerVariables[2*Dimensions*numberOfObservables];
+        {{LIMITER_PRECISION}} boundaryMinPerVariables[2*Dimensions*numberOfObservables];
+        {{LIMITER_PRECISION}} boundaryMaxPerVariables[2*Dimensions*numberOfObservables];
 
         for (int d=0; d<Dimensions; d++) {
             std::copy_n(fineGridFaces{{SOLVER_NAME}}Q_min_and_max(d).value,                                 numberOfObservables, &boundaryMinPerVariables[d*numberOfObservables]);
@@ -46,8 +46,8 @@ class VerifyTroubledness(AbstractLimiterActionSet):
         isUnTroubled &= kernels::{{SOLVER_NAME}}::discreteMaximumPrincipleAndMinAndMaxSearch(
           repositories::{{SOLVER_INSTANCE}},
           luh,
-          repositories::{{SOLVER_INSTANCE}}.RelaxationParameter, //const double relaxationParameter
-          repositories::{{SOLVER_INSTANCE}}.DifferencesScaling, //const double differenceScaling
+          repositories::{{SOLVER_INSTANCE}}.RelaxationParameter, //const {{LIMITER_PRECISION}} relaxationParameter
+          repositories::{{SOLVER_INSTANCE}}.DifferencesScaling, //const {{LIMITER_PRECISION}} differenceScaling
           boundaryMinPerVariables,
           boundaryMaxPerVariables
         );
