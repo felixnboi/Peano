@@ -164,6 +164,7 @@ class ADERDG(object):
         self._solution_persistent_storage_precision = PrecisionType["double"]
         self._precompute_picard_precision           = False
         self._use_half_precision                    = False
+        self._precision = PrecisionType["double"]
 
         # Used by children classes or setters in order to add constants or includes to the corresponding part
         self._solver_constants = ""
@@ -1360,6 +1361,7 @@ Material parameters:    """
                 self._precompute_picard_precision           = PrecisionType[precision]
                 self._solution_persistent_storage_precision = PrecisionType[precision]
                 self._corrector_computation_precision       = PrecisionType[precision]
+                self._precision = PrecisionType[precision]
 
         if solution_persistent_storage_precision != False:
             if solution_persistent_storage_precision not in PrecisionType.keys():

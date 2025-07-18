@@ -12,7 +12,7 @@ class SaveNewCellData(AbstractLimiterActionSet):
     {% if USE_DMP %}
     // Resetting local min and max
     constexpr int NumberOfObservables = repositories::{{SOLVER_INSTANCE}}.NumberOfDMPObservables;
-    double localMinPerVariables[NumberOfObservables], localMaxPerVariables[NumberOfObservables];
+    {{LIMITER_PRECISION}} localMinPerVariables[NumberOfObservables], localMaxPerVariables[NumberOfObservables];
 
     kernels::{{SOLVER_NAME}}::findCellLocalMinAndMax(
       repositories::{{SOLVER_INSTANCE}},

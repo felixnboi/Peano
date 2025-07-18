@@ -29,8 +29,8 @@ class VerifyTroubledness(AbstractLimiterActionSet):
 
       {% if USE_DMP %}
       constexpr int NumberOfObservables = repositories::{{SOLVER_INSTANCE}}.NumberOfDMPObservables;
-      double boundaryMinPerVariables[2 * Dimensions * NumberOfObservables];
-      double boundaryMaxPerVariables[2 * Dimensions * NumberOfObservables];
+      {{LIMITER_PRECISION}} boundaryMinPerVariables[2 * Dimensions * NumberOfObservables];
+      {{LIMITER_PRECISION}} boundaryMaxPerVariables[2 * Dimensions * NumberOfObservables];
 
       for (int d = 0; d < Dimensions; d++) {
         std::copy_n(fineGridFaces{{SOLVER_NAME}}QMinAndMax(d).value,                                        NumberOfObservables, &boundaryMinPerVariables[d * NumberOfObservables]);

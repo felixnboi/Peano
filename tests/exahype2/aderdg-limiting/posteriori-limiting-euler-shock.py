@@ -22,11 +22,11 @@ min_level = 3
 max_depth = 0
 ndof = 6
 order = ndof - 1
-end_time = 2.0
+end_time = 0.5
 CFL = 0.5
 unknowns = {"rho": 1, "rhoU": 1, "rhoV": 1, "rhoE": 1}
 auxiliary = {}
-plot_interval = 0.00  # 0.05
+plot_interval = 0.05  # 0.05
 
 offset = [-1.0, -1.0, -1.0][0:dimensions]
 size = [2.0, 2.0, 2.0][0:dimensions]
@@ -148,7 +148,6 @@ if use_aderdg:
         min_cell_h=min_h,
         max_cell_h=max_h,
         time_step_relaxation=CFL,
-
     )
     aderdg_solver.set_implementation(
         flux=flux,
