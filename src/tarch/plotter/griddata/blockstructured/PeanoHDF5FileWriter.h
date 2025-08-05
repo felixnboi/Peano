@@ -2,17 +2,15 @@
 // use, please see the copyright notice at www.peano-framework.org
 #pragma once
 
-#include "config.h"
-
-#ifdef UseHDF5
+#ifdef WITH_HDF5
 
 #include "PatchWriter.h"
+#include "tarch/Filesystem.h"
 #include "tarch/logging/Log.h"
 
 #include <cmath>
 #include <cstdlib>
 #include <exception>
-#include <filesystem>
 #include <fstream>
 #include <iomanip>
 #include <memory>
@@ -207,7 +205,7 @@ public:
      */
     virtual void plotCell(int index, double* values) override;
 
-    template <typename T> void plotCell(int index, T value) {
+    template <typename T> void plotCell(int /*index*/, T /*value*/) {
       // This function does not make sense for HDF5. No op.
     }
     template <typename T> void plotCell(int index, T* values);

@@ -23,18 +23,18 @@ namespace examples {
   namespace exahype2 {
     namespace mgccz4 {
       void gaugeWave(
-        double * __restrict__ Q, // Q[64+0],
-        const tarch::la::Vector<Dimensions,double>&  x,
+        double * NOALIAS Q, // Q[64+0],
+        const tarch::la::Vector<DIMENSIONS,double>&  x,
         double t
       );
       void linearWave(
-        double * __restrict__ Q, // Q[64+0],
-        const tarch::la::Vector<Dimensions,double>&  X,
+        double * NOALIAS Q, // Q[64+0],
+        const tarch::la::Vector<DIMENSIONS,double>&  X,
         double t
       );
       void forcedflat(
-        double * __restrict__ Q, // Q[64+0],
-        const tarch::la::Vector<Dimensions,double>&  X,
+        double * NOALIAS Q, // Q[64+0],
+        const tarch::la::Vector<DIMENSIONS,double>&  X,
         double t
       );
     }

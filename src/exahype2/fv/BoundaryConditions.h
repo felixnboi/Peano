@@ -23,23 +23,23 @@ namespace exahype2 {
     template<typename T>
     void applyBoundaryConditions(
       std::function< void(
-        const T* __restrict__                        Qinside,
-        T * __restrict__                             Qoutside,
-        const tarch::la::Vector<Dimensions,double>&  faceCentre,
-        const tarch::la::Vector<Dimensions,double>&  volumeH,
+        const T* NOALIAS                        Qinside,
+        T * NOALIAS                             Qoutside,
+        const tarch::la::Vector<DIMENSIONS,double>&  faceCentre,
+        const tarch::la::Vector<DIMENSIONS,double>&  volumeH,
         double                                       t,
         double                                       dt,
         int                                          normal
       ) >   boundaryCondition,
-      const tarch::la::Vector<Dimensions,double>&  faceCentre,
-      const tarch::la::Vector<Dimensions,double>&  patchSize,
+      const tarch::la::Vector<DIMENSIONS,double>&  faceCentre,
+      const tarch::la::Vector<DIMENSIONS,double>&  patchSize,
       double                                       t,
       double                                       dt,
       int                                          numberOfVolumesPerAxisInPatch,
       int                                          overlap,
       int                                          unknowns,
       int                                          faceNumber,
-      T* __restrict__                              Q
+      T* NOALIAS                              Q
     );
   }
 }

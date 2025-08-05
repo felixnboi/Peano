@@ -28,7 +28,7 @@ void   tarch::mpi::StringMessage::setData(const std::string& value) {
 }
 
 
-#ifdef Parallel
+#ifdef WITH_MPI
 void tarch::mpi::StringMessage::sendAndPollDanglingMessages(const tarch::mpi::StringMessage& message, int destination, int tag ) {
   tarch::mpi::StringMessage::send(
     message, destination, tag,
@@ -63,7 +63,7 @@ void tarch::mpi::StringMessage::receiveAndPollDanglingMessages(tarch::mpi::Strin
 }
 #endif
     
-#ifdef Parallel
+#ifdef WITH_MPI
 
 int tarch::mpi::StringMessage::getSenderRank() const {
   return _senderDestinationRank;
@@ -79,12 +79,13 @@ void tarch::mpi::StringMessage::receive(tarch::mpi::StringMessage& buffer, int s
   MPI_Message msg;
   MPI_Status status;
   MPI_Mprobe( source, tag, communicator, &msg, &status );
-  int count;
+  int count = 0;
   MPI_Get_count( &status, MPI_CHAR, &count );
-  char tmp[count];
-  MPI_Mrecv( &tmp, count, MPI_CHAR, &msg, &status);
+  char* tmp = new char[count];
+  MPI_Mrecv(tmp, count, MPI_CHAR, &msg, &status);
   buffer._senderDestinationRank = status.MPI_SOURCE;
   buffer._data = tmp;
+  delete[] tmp;
 }
 
 
@@ -125,12 +126,13 @@ void tarch::mpi::StringMessage::receive(
     waitFunctor();
     MPI_Improbe( source, tag, communicator, &flag, &msg, &status );
   }
-  int count;
+  int count = 0;
   MPI_Get_count( &status, MPI_CHAR, &count );
-  char tmp[count];
-  MPI_Mrecv( &tmp, count, MPI_CHAR, &msg, &status);
+  char* tmp = new char[count];
+  MPI_Mrecv(tmp, count, MPI_CHAR, &msg, &status);
   buffer._senderDestinationRank = status.MPI_SOURCE;
   buffer._data = tmp;
+  delete[] tmp;
 }
 
 

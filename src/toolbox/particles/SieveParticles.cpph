@@ -39,15 +39,15 @@ void toolbox::particles::SieveParticles<T>::deleteParticles(ParticleList& list) 
 
 template <typename T>
 void toolbox::particles::SieveParticles<T>::exchangeSieveListsGlobally(
-    const tarch::la::Vector<Dimensions,double>   domainOffset,
-    const tarch::la::Vector<Dimensions,double>   domainSize,
-    const std::bitset<Dimensions>                periodicBC
+    const tarch::la::Vector<DIMENSIONS,double>   domainOffset,
+    const tarch::la::Vector<DIMENSIONS,double>   domainSize,
+    const std::bitset<DIMENSIONS>                periodicBC
     ) {
   logDebug("exchangeSieveListsGlobally()", "there are " << _particlesThatHaveToBeSieved.size() << " sieve sets (each tied to one tree or the global sorting, respectively)");
 
   deleteParticles(_particlesThatHaveToBeSieved);
 
-#ifdef Parallel
+#ifdef WITH_MPI
   const int numberOfParticlesToSend = _particlesThatCanNotBeLiftedWithinTheirTree.size();
   logDebug("exchangeSieveListsGlobally()", "inform all other ranks that I host " << numberOfParticlesToSend << " particles that cannot be sorted locally. Use tag " << _SieveReductionTag);
   for (int rank = 0; rank < tarch::mpi::Rank::getInstance().getNumberOfRanks(); rank++) {
@@ -83,7 +83,7 @@ void toolbox::particles::SieveParticles<T>::exchangeSieveListsGlobally(
         MPI_Irecv(
           receiveBuffer.data(),
           numberOfReceivedMessages.getValue(),
-          T::getGlobalCommunciationDatatype(),
+          T::getGlobalCommunicationDatatype(),
           rank,
           _SieveReductionTag,
           tarch::mpi::Rank::getInstance().getCommunicator(),
@@ -96,7 +96,7 @@ void toolbox::particles::SieveParticles<T>::exchangeSieveListsGlobally(
         MPI_Isend(
           sendBuffer.data(),
           numberOfParticlesToSend, // this is important
-          T::getGlobalCommunciationDatatype(),
+          T::getGlobalCommunicationDatatype(),
           rank,
           _SieveReductionTag,
           tarch::mpi::Rank::getInstance().getCommunicator(),

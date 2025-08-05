@@ -269,7 +269,7 @@ class StaticLimiting(object):
             self._store_face_data_default_guard()
             + " and not repositories::"
             + self.get_name_of_global_instance()
-            + ".PeriodicBC[marker.getSelectedFaceNumber()%Dimensions]"
+            + ".PeriodicBC[marker.getSelectedFaceNumber()%DIMENSIONS]"
             + " and not marker.hasBeenRefined() and fineGridFace"
             + self._name
             + "FaceLabel.getBoundary()"
@@ -327,7 +327,7 @@ Type:                   """ + self.__class__.__name__
         )
         return result
 
-    def add_to_Peano4_datamodel(self, datamodel, verbose):
+    def add_to_Peano4_datamodel(self, datamodel):
       datamodel.add_cell(self._cell_label)
       datamodel.add_face(self._face_label)
 

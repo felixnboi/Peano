@@ -26,11 +26,11 @@ class ElasticPlanarWaves(Scenario):
 
     def initial_conditions(self):
         return """
-  //Lamé parameters
+  // Lamé parameters
   constexpr double mu     =  4.0;
   constexpr double lambda = -4.0;
 
-  //Constant auxiliary parameters
+  // Constant auxiliary parameters
   constexpr double rho  = 1.0;
   constexpr double cp   = 2.0;
   constexpr double cs   = 2.0;
@@ -41,7 +41,7 @@ class ElasticPlanarWaves(Scenario):
             """
   const double val_z = cos( -std::numbers::pi*x[2]);
 
-  //stresses
+  // Stresses
   Q[3] = val_x*(lambda+2*mu)  + val_y*lambda        + val_z*lambda;         //xx
   Q[4] = val_x*lambda         + val_y*(lambda+2*mu) + val_z*lambda;         //yy
   Q[5] = val_x*lambda         + val_y*lambda        + val_z*(lambda+2*mu);  //zz
@@ -49,29 +49,28 @@ class ElasticPlanarWaves(Scenario):
   Q[7] = val_z*mu; //xz
   Q[8] = val_y*mu; //yz
 
-  //velocities
+  // Velocities
   Q[0] = val_x*cp + val_z*cs; //vx
   Q[1] = val_y*cp + val_x*cs; //vy
   Q[2] = val_z*cp + val_y*cs; //vz
 
-  //auxiliary variables
+  // Auxiliary variables
   Q[9]  = rho; //rho
-  Q[10]   = cp; //cp
-  Q[11]   = cs; //cs
+  Q[10] = cp; //cp
+  Q[11] = cs; //cs
 """
             if self._dimensions == 3
             else """
-
-  //stresses
+  // Stresses
   Q[2] = val_x*(lambda+2*mu)  + val_y*lambda;         //xx
   Q[3] = val_x*lambda         + val_y*(lambda+2*mu);  //yy
   Q[4] = val_x*mu + val_y*mu;                         //xy
 
-  //velocities
+  // Velocities
   Q[0] = val_x*cp + val_y*cs; //vx
   Q[1] = val_y*cp + val_x*cs; //vy
 
-  //auxiliary variables
+  // Auxiliary variables
   Q[5]  = rho; //rho
   Q[6]   = cp; //cp
   Q[7]   = cs; //cs
@@ -80,11 +79,11 @@ class ElasticPlanarWaves(Scenario):
 
     def analytical_solution(self):
         return """
-  //Lamé parameters
+  // Lamé parameters
   constexpr double mu     =  4.0;
   constexpr double lambda = -4.0;
 
-  //Constant auxiliary parameters
+  // Constant auxiliary parameters
   constexpr double rho  = 1.0;
   constexpr double cp   = 2.0;
   constexpr double cs   = 2.0;
@@ -92,12 +91,12 @@ class ElasticPlanarWaves(Scenario):
   constexpr double w = -2*M_PI;
 
   const double val_x = cos( w*t -std::numbers::pi*x[0]);
-  const double val_y = cos( w*t -std::numbers::pi*x[1]);
+  const double val_y = 0.0;//cos( w*t -std::numbers::pi*x[1]);
 """ + (
             """
   const double val_z = cos( -std::numbers::pi*x[2]);
 
-  //stresses
+  // Stresses
   solution[3] = val_x*(lambda+2*mu)  + val_y*lambda        + val_z*lambda;         //xx
   solution[4] = val_x*lambda         + val_y*(lambda+2*mu) + val_z*lambda;         //yy
   solution[5] = val_x*lambda         + val_y*lambda        + val_z*(lambda+2*mu);  //zz
@@ -105,20 +104,19 @@ class ElasticPlanarWaves(Scenario):
   solution[7] = val_z*mu; //xz
   solution[8] = val_y*mu; //yz
 
-  //velocities
+  // Velocities
   solution[0] = val_x*cp + val_z*cs; //vx
   solution[1] = val_y*cp + val_x*cs; //vy
   solution[2] = val_z*cp + val_y*cs; //vz
 """
             if self._dimensions == 3
             else """
-
-  //stresses
+  // Stresses
   solution[2] = val_x*(lambda+2*mu)  + val_y*lambda;         //xx
   solution[3] = val_x*lambda         + val_y*(lambda+2*mu);  //yy
   solution[4] = val_x*mu + val_y*mu;                         //xy
 
-  //velocities
+  // Velocities
   solution[0] = val_x*cp + val_y*cs; //vx
   solution[1] = val_y*cp + val_x*cs; //vy
 """

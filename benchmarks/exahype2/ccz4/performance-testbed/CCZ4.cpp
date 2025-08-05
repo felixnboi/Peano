@@ -129,9 +129,9 @@ benchmarks::exahype2::ccz4::CCZ4::CCZ4() {
 }
 
 void benchmarks::exahype2::ccz4::CCZ4::initialCondition(
-  double * __restrict__ Q,
-  const tarch::la::Vector<Dimensions,double>&  volumeX,
-  const tarch::la::Vector<Dimensions,double>&  volumeH,
+  double * NOALIAS Q,
+  const tarch::la::Vector<DIMENSIONS,double>&  volumeX,
+  const tarch::la::Vector<DIMENSIONS,double>&  volumeH,
   bool                                         gridIsConstructed
 ) {
   logTraceInWith3Arguments( "initialCondition(...)", volumeX, volumeH, gridIsConstructed );
@@ -178,14 +178,14 @@ void benchmarks::exahype2::ccz4::CCZ4::initialCondition(
 
 
 void benchmarks::exahype2::ccz4::CCZ4::sourceTerm(
-  const double * __restrict__                  Q, // Q[59+0]
-  const tarch::la::Vector<Dimensions,double>&  volumeX,
-  const tarch::la::Vector<Dimensions,double>&  volumeH,
+  const double * NOALIAS                  Q, // Q[59+0]
+  const tarch::la::Vector<DIMENSIONS,double>&  volumeX,
+  const tarch::la::Vector<DIMENSIONS,double>&  volumeH,
   double                                       t,
   double                                       dt,
-  double * __restrict__                        S  // S[59
+  double * NOALIAS                        S  // S[59
 ) {
-#if !defined(GPUOffloadingOMP)
+#if !defined(WITH_GPU_OMP_TARGET)
   logTraceInWith4Arguments( "sourceTerm(...)", volumeX, volumeH, t, dt );
   for(int i=0; i<NumberOfUnknowns; i++){
     assertion3( std::isfinite(Q[i]), i, volumeX, t );
@@ -221,7 +221,7 @@ void benchmarks::exahype2::ccz4::CCZ4::sourceTerm(
     }
   }*/
 
-#if !defined(GPUOffloadingOMP)
+#if !defined(WITH_GPU_OMP_TARGET)
   for(int i=0; i<NumberOfUnknowns; i++){
     nonCriticalAssertion3( std::isfinite(S[i]), i, volumeX, t );
   }
@@ -231,10 +231,10 @@ void benchmarks::exahype2::ccz4::CCZ4::sourceTerm(
 
 
 void benchmarks::exahype2::ccz4::CCZ4::boundaryConditions(
-  const double * __restrict__                  Qinside, // Qinside[59+0]
-  double * __restrict__                        Qoutside, // Qoutside[59+0]
-  const tarch::la::Vector<Dimensions,double>&  faceCentre,
-  const tarch::la::Vector<Dimensions,double>&  volumeH,
+  const double * NOALIAS                  Qinside, // Qinside[59+0]
+  double * NOALIAS                        Qoutside, // Qoutside[59+0]
+  const tarch::la::Vector<DIMENSIONS,double>&  faceCentre,
+  const tarch::la::Vector<DIMENSIONS,double>&  volumeH,
   double                                       t,
   int                                          normal
 ) {
@@ -248,9 +248,9 @@ void benchmarks::exahype2::ccz4::CCZ4::boundaryConditions(
 
 
 double benchmarks::exahype2::ccz4::CCZ4::maxEigenvalue(
-  const double * __restrict__ Q, // Q[59+0],
-  const tarch::la::Vector<Dimensions,double>&  faceCentre,
-  const tarch::la::Vector<Dimensions,double>&  volumeH,
+  const double * NOALIAS Q, // Q[59+0],
+  const tarch::la::Vector<DIMENSIONS,double>&  faceCentre,
+  const tarch::la::Vector<DIMENSIONS,double>&  volumeH,
   double                                       t,
   double                                       dt,
   int                                          normal
@@ -261,23 +261,23 @@ double benchmarks::exahype2::ccz4::CCZ4::maxEigenvalue(
 
 
 void benchmarks::exahype2::ccz4::CCZ4::nonconservativeProduct(
-  const double * __restrict__ Q, // Q[59+0],
-  const double * __restrict__             deltaQ, // [59+0]
-  const tarch::la::Vector<Dimensions,double>&  faceCentre,
-  const tarch::la::Vector<Dimensions,double>&  volumeH,
+  const double * NOALIAS Q, // Q[59+0],
+  const double * NOALIAS             deltaQ, // [59+0]
+  const tarch::la::Vector<DIMENSIONS,double>&  faceCentre,
+  const tarch::la::Vector<DIMENSIONS,double>&  volumeH,
   double                                       t,
   double                                       dt,
   int                                          normal,
-  double * __restrict__ BgradQ // BgradQ[59]
+  double * NOALIAS BgradQ // BgradQ[59]
 )  {
-#if !defined(GPUOffloadingOMP)
+#if !defined(WITH_GPU_OMP_TARGET)
   logTraceInWith4Arguments( "nonconservativeProduct(...)", faceCentre, volumeH, t, normal );
   assertion( normal>=0 );
-  assertion( normal<Dimensions );
+  assertion( normal<DIMENSIONS );
 #endif
   nonconservativeProduct(Q, deltaQ, faceCentre, volumeH, t, dt, normal, BgradQ, Offloadable::Yes);
 
-#if !defined(GPUOffloadingOMP)
+#if !defined(WITH_GPU_OMP_TARGET)
   for (int i=0; i<NumberOfUnknowns; i++) {
     nonCriticalAssertion4( std::isfinite(BgradQ[i]), i, faceCentre, t, normal );
   }
@@ -285,18 +285,18 @@ void benchmarks::exahype2::ccz4::CCZ4::nonconservativeProduct(
 #endif
 }
 
-#if defined(GPUOffloadingOMP)
+#if defined(WITH_GPU_OMP_TARGET)
 #pragma omp declare target
 #endif
 void benchmarks::exahype2::ccz4::CCZ4::nonconservativeProduct(
-  const double * __restrict__ Q, // Q[59+0],
-  const double * __restrict__             deltaQ, // [59+0]
-  const tarch::la::Vector<Dimensions,double>&  faceCentre,
-  const tarch::la::Vector<Dimensions,double>&  volumeH,
+  const double * NOALIAS Q, // Q[59+0],
+  const double * NOALIAS             deltaQ, // [59+0]
+  const tarch::la::Vector<DIMENSIONS,double>&  faceCentre,
+  const tarch::la::Vector<DIMENSIONS,double>&  volumeH,
   double                                       t,
   double                                       dt,
   int                                          normal,
-  double * __restrict__ BgradQ, // BgradQ[59]
+  double * NOALIAS BgradQ, // BgradQ[59]
   Offloadable
 )
 {
@@ -313,14 +313,14 @@ void benchmarks::exahype2::ccz4::CCZ4::nonconservativeProduct(
   //}
   applications::exahype2::ccz4::ncp(BgradQ, Q, gradQSerialised, normal, CCZ4LapseType, CCZ4ds, CCZ4c, CCZ4e, CCZ4f, CCZ4bs, CCZ4sk, CCZ4xi, CCZ4mu, CCZ4SO);
 }
-#if defined(GPUOffloadingOMP)
+#if defined(WITH_GPU_OMP_TARGET)
 #pragma omp end declare target
 #endif
 
 ::exahype2::RefinementCommand benchmarks::exahype2::ccz4::CCZ4::refinementCriterion(
-  const double * __restrict__ Q,
-  const tarch::la::Vector<Dimensions,double>& volumeCentre,
-  const tarch::la::Vector<Dimensions,double>& volumeH,
+  const double * NOALIAS Q,
+  const tarch::la::Vector<DIMENSIONS,double>& volumeCentre,
+  const tarch::la::Vector<DIMENSIONS,double>& volumeH,
   double t
 ) {
   ::exahype2::RefinementCommand result = ::exahype2::RefinementCommand::Keep;

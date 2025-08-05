@@ -1,5 +1,5 @@
 template<int Size, typename Scalar>
-inline GPUCallableMethod
+inline GPU_CALLABLE_METHOD
 tarch::la::Vector<Size,Scalar>& tarch::la::operator+=(
   Vector<Size,Scalar>&        lhs,
   const Vector<Size,Scalar>&  rhs
@@ -16,7 +16,7 @@ tarch::la::Vector<Size,Scalar>& tarch::la::operator+=(
 
 
 template<int Size, typename Scalar>
-inline GPUCallableMethod
+inline GPU_CALLABLE_METHOD
 tarch::la::Vector<Size,Scalar>& tarch::la::operator-= (
   Vector<Size,Scalar>&        lhs,
   const Vector<Size,Scalar>&  rhs
@@ -33,7 +33,7 @@ tarch::la::Vector<Size,Scalar>& tarch::la::operator-= (
 
 
 template<int Size, typename Scalar>
-inline GPUCallableMethod
+inline GPU_CALLABLE_METHOD
 tarch::la::Vector<Size,Scalar> tarch::la::operator+ (
   const Vector<Size,Scalar>&  lhs,
   const Vector<Size,Scalar>&  rhs
@@ -51,7 +51,7 @@ tarch::la::Vector<Size,Scalar> tarch::la::operator+ (
 
 
 template<int Size, typename Scalar>
-inline GPUCallableMethod
+inline GPU_CALLABLE_METHOD
 tarch::la::Vector<Size,Scalar> tarch::la::operator- (
   const Vector<Size,Scalar>&  lhs,
   const Vector<Size,Scalar>&  rhs
@@ -69,7 +69,7 @@ tarch::la::Vector<Size,Scalar> tarch::la::operator- (
 
 
 template<int Size, typename Scalar>
-inline GPUCallableMethod
+inline GPU_CALLABLE_METHOD
 tarch::la::Vector<Size,Scalar> tarch::la::multiplyComponents (
   const Vector<Size,Scalar>&  lhs,
   const Vector<Size,Scalar>&  rhs
@@ -81,6 +81,23 @@ tarch::la::Vector<Size,Scalar> tarch::la::multiplyComponents (
   #endif
   for ( int i=0; i < Size; i++ ) {
     result(i) =  lhs(i) * rhs(i);
+  }
+  return result;
+}
+
+template<int Size, typename Scalar>
+inline GPU_CALLABLE_METHOD
+tarch::la::Vector<Size,Scalar> tarch::la::divideComponents (
+  const Vector<Size,Scalar>&  lhs,
+  const Vector<Size,Scalar>&  rhs
+) {
+  tarch::la::Vector<Size,Scalar> result;
+#ifdef CompilerICC
+#pragma forceinline recursive
+#pragma ivdep
+#endif
+  for ( int i=0; i < Size; i++ ) {
+    result(i) =  lhs(i) / rhs(i);
   }
   return result;
 }
@@ -121,7 +138,7 @@ tarch::la::Vector<Size,Scalar> tarch::la::min(
 
 
 template<int Size, typename Scalar>
-inline GPUCallableMethod
+inline GPU_CALLABLE_METHOD
 Scalar tarch::la::operator* (
   const Vector<Size,Scalar>&  lhs,
   const Vector<Size,Scalar>&  rhs
@@ -131,7 +148,7 @@ Scalar tarch::la::operator* (
 
 
 template<int Size, typename Scalar>
-inline GPUCallableMethod
+inline GPU_CALLABLE_METHOD
 Scalar tarch::la::innerDot (
   const Vector<Size,Scalar>&  lhs,
   const Vector<Size,Scalar>&  rhs
@@ -145,7 +162,7 @@ Scalar tarch::la::innerDot (
 
 
 template<int Size, typename Scalar>
-inline GPUCallableMethod
+inline GPU_CALLABLE_METHOD
 Scalar tarch::la::dot (
   const Vector<Size,Scalar>&  lhs,
   const Vector<Size,Scalar>&  rhs
@@ -155,7 +172,7 @@ Scalar tarch::la::dot (
 
 
 template<typename Scalar>
-inline GPUCallableMethod
+inline GPU_CALLABLE_METHOD
 tarch::la::Vector<3,Scalar> tarch::la::cross(
   const Vector<3,Scalar>&  lhs,
   const Vector<3,Scalar>&  rhs

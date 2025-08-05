@@ -35,24 +35,24 @@ namespace tarch {
      * summed up squared component values.
      */
     template <int Size, typename Scalar>
-    inline GPUCallableMethod
-    Scalar norm2(const Vector<Size, Scalar>& vector) InlineMethod;
+    inline GPU_CALLABLE_METHOD
+    Scalar norm2(const Vector<Size, Scalar>& vector);
 
     template <int Size, typename Scalar>
-    inline GPUCallableMethod
-    Scalar norm2Squared(const Vector<Size, Scalar>& vector) InlineMethod;
+    inline GPU_CALLABLE_METHOD
+    Scalar norm2Squared(const Vector<Size, Scalar>& vector);
 
     /**
      * Specialisation that is different to standard definition. Works as result
      * type is not part of the signature
      */
     template <int Size>
-    inline GPUCallableMethod
-    double norm2(const Vector<Size, std::complex<double>>& vector) InlineMethod;
+    inline GPU_CALLABLE_METHOD
+    double norm2(const Vector<Size, std::complex<double>>& vector);
 
     template <int Size>
-    inline GPUCallableMethod
-    double norm2Squared(const Vector<Size, std::complex<double>>& vector) InlineMethod;
+    inline GPU_CALLABLE_METHOD
+    double norm2Squared(const Vector<Size, std::complex<double>>& vector);
 
     /**
      * Computes the max-norm of the vector.
@@ -156,6 +156,9 @@ namespace tarch {
 
     template <int Size, typename Scalar>
     int count(const Vector<Size, Scalar>& vector, const Scalar& value);
+
+    template <int Size, typename Scalar>
+    Vector<Size, Scalar> floor(const Vector<Size, Scalar>& vector);
 
     template <int Size, typename Scalar>
     int isEntryNan(const Vector<Size, Scalar>& vector);

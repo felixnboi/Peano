@@ -28,7 +28,7 @@ exahype2::RefinementControlService::~RefinementControlService() {
 void exahype2::RefinementControlService::shutdown() {}
 
 void exahype2::RefinementControlService::receiveDanglingMessages() {
-#ifdef Parallel
+#ifdef WITH_MPI
   int guardFlag;
   MPI_Iprobe(
     MPI_ANY_SOURCE, _reductionTag, tarch::mpi::Rank::getInstance().getCommunicator(), &guardFlag, MPI_STATUS_IGNORE
@@ -42,18 +42,16 @@ void exahype2::RefinementControlService::receiveDanglingMessages() {
     MPI_Status  status;
     MPI_Improbe(MPI_ANY_SOURCE, _reductionTag, tarch::mpi::Rank::getInstance().getCommunicator(), &flag, &msg, &status);
     if (flag) {
-      const int rank = status.MPI_SOURCE;
       int       numberOfMessages;
-      MPI_Get_count(&status, peano4::grid::GridControlEvent::getGlobalCommunciationDatatype(), &numberOfMessages);
-
-      logDebug("receiveDanglingMessages()", "got " << numberOfMessages << " event(s) from rank " << rank);
+      MPI_Get_count(&status, peano4::grid::GridControlEvent::getGlobalCommunicationDatatype(), &numberOfMessages);
+      logDebug("receiveDanglingMessages()", "Got " << numberOfMessages << " event(s) from rank " << status.MPI_SOURCE);
 
       std::vector<peano4::grid::GridControlEvent> receiveBuffer;
       receiveBuffer.resize(numberOfMessages);
       MPI_Mrecv(
         receiveBuffer.data(),
         numberOfMessages,
-        peano4::grid::GridControlEvent::getGlobalCommunciationDatatype(),
+        peano4::grid::GridControlEvent::getGlobalCommunicationDatatype(),
         &msg,
         MPI_STATUS_IGNORE
       );
@@ -65,7 +63,7 @@ void exahype2::RefinementControlService::receiveDanglingMessages() {
 
       logDebug(
         "receiveDanglingMessages()",
-        "now hold "
+        "Now hold "
           << _remoteNewEvents.size() << " new remote events and " << _committedEvents.size()
           << " committed events (valid for this traversal)"
       );
@@ -110,7 +108,7 @@ void exahype2::RefinementControlService::finishStep() {
   if (not _committedEvents.empty()) {
     logDebug(
       "finishStep()",
-      "activate "
+      "Activate "
         << _committedEvents.size()
         << " refinement/erase instructions (can be taken into account in next grid sweep). Keep "
         << _localNewEvents.size() << " local event(s) to be re-delivered later (max lifetime " << maxLifetime
@@ -118,7 +116,7 @@ void exahype2::RefinementControlService::finishStep() {
     );
   }
 
-#ifdef Parallel
+#ifdef WITH_MPI
   freeAllPendingSendRequests();
   _copyOfCommittedEvents = _committedEvents;
   triggerSendOfCopyOfCommittedEvents();
@@ -132,7 +130,7 @@ void exahype2::RefinementControlService::finishStep() {
   _committedEvents = ::peano4::grid::merge(_committedEvents);
 }
 
-#ifdef Parallel
+#ifdef WITH_MPI
 void exahype2::RefinementControlService::freeAllPendingSendRequests() {
   while (not _sendRequests.empty()) {
     std::vector<MPI_Request*>::iterator p = _sendRequests.begin();
@@ -156,7 +154,7 @@ void exahype2::RefinementControlService::triggerSendOfCopyOfCommittedEvents() {
   _sendRequests.clear();
 
   logDebug(
-    "triggerSendOfCopyOfCommittedEvents()", "share my " << _copyOfCommittedEvents.size() << " event(s) with others"
+    "triggerSendOfCopyOfCommittedEvents()", "Share my " << _copyOfCommittedEvents.size() << " event(s) with others"
   );
   if (_copyOfCommittedEvents.size() > 0) {
     _sendRequests = std::vector<MPI_Request*>(tarch::mpi::Rank::getInstance().getNumberOfRanks(), nullptr);
@@ -166,7 +164,7 @@ void exahype2::RefinementControlService::triggerSendOfCopyOfCommittedEvents() {
         MPI_Isend(
           _copyOfCommittedEvents.data(),
           _copyOfCommittedEvents.size(),
-          peano4::grid::GridControlEvent::getGlobalCommunciationDatatype(),
+          peano4::grid::GridControlEvent::getGlobalCommunicationDatatype(),
           rank,
           _reductionTag,
           tarch::mpi::Rank::getInstance().getCommunicator(),

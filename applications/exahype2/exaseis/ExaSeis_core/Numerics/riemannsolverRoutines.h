@@ -4,13 +4,12 @@ namespace Numerics {
 
   template <class Shortcuts, typename T>
   inline void computeTractions(const T* Q, const T* n, T& Tx, T& Ty, T& Tz) {
-    using s = Shortcuts;
-    T    sigma_xx = Q[s::sigma + 0];
-    T    sigma_yy = Q[s::sigma + 1];
-    T    sigma_zz = Q[s::sigma + 2];
-    T    sigma_xy = Q[s::sigma + 3];
-    T    sigma_xz = Q[s::sigma + 4];
-    T    sigma_yz = Q[s::sigma + 5];
+    T    sigma_xx = Q[Shortcuts::sigma + 0];
+    T    sigma_yy = Q[Shortcuts::sigma + 1];
+    T    sigma_zz = Q[Shortcuts::sigma + 2];
+    T    sigma_xy = Q[Shortcuts::sigma + 3];
+    T    sigma_xz = Q[Shortcuts::sigma + 4];
+    T    sigma_yz = Q[Shortcuts::sigma + 5];
 
     Tx = n[0] * sigma_xx + n[1] * sigma_xy + n[2] * sigma_xz;
     Ty = n[0] * sigma_xy + n[1] * sigma_yy + n[2] * sigma_yz;
@@ -19,10 +18,9 @@ namespace Numerics {
 
   template <class Shortcuts, typename T>
   inline void getVelocities(const T* Q, T& vx, T& vy, T& vz) {
-    using s = Shortcuts;
-    vx = Q[s::v + 0];
-    vy = Q[s::v + 1];
-    vz = Q[s::v + 2];
+    vx = Q[Shortcuts::v + 0];
+    vy = Q[Shortcuts::v + 1];
+    vz = Q[Shortcuts::v + 2];
   }
 
   // Transformation routines
@@ -45,7 +43,7 @@ namespace Numerics {
   template<typename T>
   inline void createLocalBasis(T* n, T* m, T* l) {
 
-#if Dimensions == 2
+#if DIMENSIONS == 2
     l[0] = 0.;
     l[1] = 0.;
     l[2] = 1.0;
@@ -53,7 +51,7 @@ namespace Numerics {
     m[0] = n[1] * l[2] - n[2] * l[1];
     m[1] = -(n[0] * l[2] - n[2] * l[0]);
     m[2] = n[0] * l[1] - n[1] * l[0];
-#elif Dimensions == 3
+#elif DIMENSIONS == 3
 
     T tol, diff_norm1, diff_norm2;
     tol  = 1e-12;
@@ -93,17 +91,13 @@ namespace Numerics {
     T& sigma_hat_m
   ) {
 
-    T phi   = 0;
-    T v_hat = 0;
-    T eta   = 0;
-
     T p = z_p * v_p + sigma_p;
     T q = z_m * v_m - sigma_m;
 
     if (z_p > 0 && z_m > 0) {
-      eta = (z_p * z_m) / (z_p + z_m);
 
-      phi = eta * (p / z_p - q / z_m);
+      T eta = (z_p * z_m) / (z_p + z_m);
+      T phi = eta * (p / z_p - q / z_m);
 
       sigma_hat_p = phi;
       sigma_hat_m = phi;

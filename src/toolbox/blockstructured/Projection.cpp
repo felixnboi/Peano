@@ -10,13 +10,13 @@ void toolbox::blockstructured::projectPatchSolutionOntoFaces(
     int    haloSize,
     int    unknowns,
     int    auxiliaryVariables,
-    const double* __restrict__ Q,
-    double* __restrict__ leftFace,
-    double* __restrict__ bottomFace,
-    double* __restrict__ rightFace,
-    double* __restrict__ topFace
+    const double* NOALIAS Q,
+    double* NOALIAS leftFace,
+    double* NOALIAS bottomFace,
+    double* NOALIAS rightFace,
+    double* NOALIAS topFace
 ) {
-  assertionEquals( Dimensions, 2 );
+  assertionEquals( DIMENSIONS, 2 );
   double* faces[4] = { leftFace, bottomFace, rightFace, topFace };
   projectPatchSolutionOntoFaces(
     numberOfVolumesPerAxisInPatch,
@@ -34,15 +34,15 @@ void toolbox::blockstructured::projectPatchSolutionOntoFaces(
     int    haloSize,
     int    unknowns,
     int    auxiliaryVariables,
-    const double* __restrict__ Q,
-    double* __restrict__ leftFace,
-    double* __restrict__ bottomFace,
-    double* __restrict__ frontFace,
-    double* __restrict__ rightFace,
-    double* __restrict__ topFace,
-    double* __restrict__ backFace
+    const double* NOALIAS Q,
+    double* NOALIAS leftFace,
+    double* NOALIAS bottomFace,
+    double* NOALIAS frontFace,
+    double* NOALIAS rightFace,
+    double* NOALIAS topFace,
+    double* NOALIAS backFace
 ) {
-  assertionEquals( Dimensions, 3 );
+  assertionEquals( DIMENSIONS, 3 );
   double* faces[6] = { leftFace, bottomFace, frontFace, rightFace, topFace, backFace};
   projectPatchSolutionOntoFaces(
     numberOfVolumesPerAxisInPatch,
@@ -60,38 +60,45 @@ void toolbox::blockstructured::projectPatchSolutionOntoFaces(
     int    haloSize,
     int    unknowns,
     int    auxiliaryVariables,
-    const double* __restrict__ Q,
-    double* faces[2*Dimensions]
+    const double* NOALIAS Q,
+    double* faces[2*DIMENSIONS]
 ) {
-  for(int d=0; d<Dimensions; d++) {
+  for(int d=0; d<DIMENSIONS; d++) {
     /**
      * d-loop over all dimensions except d. The vector k's entry d is set
-     * to 0. We start with the left/bottom face, i.e. the one closer to the
+     * to 0. We start with the left/bottom face, i.e. the one closer to the 
      * coordinate system's origin.
      */
     dfore(k,numberOfVolumesPerAxisInPatch,d,0) {
       for (int i=0; i<haloSize; i++) {
-        tarch::la::Vector<Dimensions,int> patchCell   = k;
-        tarch::la::Vector<Dimensions,int> overlapCell = k;
+        tarch::la::Vector<DIMENSIONS,int> patchCell   = k;
+        tarch::la::Vector<DIMENSIONS,int> overlapCell = k;
         patchCell(d)   = i;
         overlapCell(d) = i+haloSize;
-
+          
         int patchCellSerialised   = peano4::utils::dLinearised(patchCell,numberOfVolumesPerAxisInPatch);
         int overlapCellSerialised = toolbox::blockstructured::serialiseVoxelIndexInOverlap(overlapCell,numberOfVolumesPerAxisInPatch,haloSize,d);
-        for (int j=0; j<unknowns+auxiliaryVariables; j++) {
-          faces[d][overlapCellSerialised*(unknowns+auxiliaryVariables)+j] =
-            Q[patchCellSerialised*(unknowns+auxiliaryVariables)+j];
-          if (Q[patchCellSerialised*(unknowns+auxiliaryVariables)+j]!=17.0) std::cerr << "not good";
+        for (int j=0; j<unknowns; j++) {
+          assertion6(
+            false
+            or
+            Q[patchCellSerialised*unknowns+j]==Q[patchCellSerialised*unknowns+j], j,i,k,d, patchCell, overlapCell
+          );
+          faces[d][overlapCellSerialised*unknowns+j] = Q[patchCellSerialised*unknowns+j];
         }
-
+  
         patchCell(d)   = i+numberOfVolumesPerAxisInPatch-haloSize;
         overlapCell(d) = i;
-
-        patchCellSerialised   = peano4::utils::dLinearised(patchCell,12);
-        overlapCellSerialised = toolbox::blockstructured::serialiseVoxelIndexInOverlap(overlapCell,numberOfVolumesPerAxisInPatch,haloSize,d);
-        for (int j=0; j<unknowns+auxiliaryVariables; j++) {
-          faces[d+Dimensions][overlapCellSerialised*(unknowns+auxiliaryVariables)+j] =
-            Q[patchCellSerialised*(unknowns+auxiliaryVariables)+j];
+          
+        patchCellSerialised   = peano4::utils::dLinearised(patchCell, numberOfVolumesPerAxisInPatch);
+        overlapCellSerialised = toolbox::blockstructured::serialiseVoxelIndexInOverlap(overlapCell, numberOfVolumesPerAxisInPatch, haloSize, d);
+        for (int j=0; j<unknowns; j++) {
+          assertion6(
+            false
+            or
+            Q[patchCellSerialised*unknowns+j]==Q[patchCellSerialised*unknowns+j], j,i,k,d, patchCell, overlapCell
+          );
+          faces[d+DIMENSIONS][overlapCellSerialised*unknowns+j] = Q[patchCellSerialised*unknowns+j];
         }
       }
     }
@@ -104,13 +111,13 @@ void toolbox::blockstructured::projectPatchHaloOntoFaces(
     int    haloSize,
     int    unknowns,
     int    auxiliaryVariables,
-    const double* __restrict__ Q,
-    double* __restrict__ leftFace,
-    double* __restrict__ bottomFace,
-    double* __restrict__ rightFace,
-    double* __restrict__ topFace
+    const double* NOALIAS Q,
+    double* NOALIAS leftFace,
+    double* NOALIAS bottomFace,
+    double* NOALIAS rightFace,
+    double* NOALIAS topFace
 ) {
-  assertionEquals( Dimensions, 2 );
+  assertionEquals( DIMENSIONS, 2 );
   double* faces[4] = { leftFace, bottomFace, rightFace, topFace };
   projectPatchHaloOntoFaces(
     numberOfVolumesPerAxisInPatch,
@@ -128,15 +135,15 @@ void toolbox::blockstructured::projectPatchHaloOntoFaces(
     int    haloSize,
     int    unknowns,
     int    auxiliaryVariables,
-    const double* __restrict__ Q,
-    double* __restrict__ leftFace,
-    double* __restrict__ bottomFace,
-    double* __restrict__ frontFace,
-    double* __restrict__ rightFace,
-    double* __restrict__ topFace,
-    double* __restrict__ backFace
+    const double* NOALIAS Q,
+    double* NOALIAS leftFace,
+    double* NOALIAS bottomFace,
+    double* NOALIAS frontFace,
+    double* NOALIAS rightFace,
+    double* NOALIAS topFace,
+    double* NOALIAS backFace
 ) {
-  assertionEquals( Dimensions, 3 );
+  assertionEquals( DIMENSIONS, 3 );
   double* faces[6] = { leftFace, bottomFace, frontFace, rightFace, topFace, backFace};
   projectPatchHaloOntoFaces(
     numberOfVolumesPerAxisInPatch,
@@ -154,10 +161,10 @@ void toolbox::blockstructured::projectPatchHaloOntoFaces(
     int    haloSize,
     int    unknowns,
     int    auxiliaryVariables,
-    const double* __restrict__ Q,
-    double* faces[2*Dimensions]
+    const double* NOALIAS Q,
+    double* faces[2*DIMENSIONS]
 ) {
-  for(int d=0; d<Dimensions; d++) {
+  for(int d=0; d<DIMENSIONS; d++) {
     /**
      * d-loop over all dimensions except d. The vector k's entry d is set
      * to 0. We start with the left/bottom face, i.e. the one closer to the
@@ -165,8 +172,8 @@ void toolbox::blockstructured::projectPatchHaloOntoFaces(
      */
     dfore(k,numberOfVolumesPerAxisInPatch,d,0) {
       for (int i=0; i<haloSize; i++) {
-        tarch::la::Vector<Dimensions,int> patchCell   = k + tarch::la::Vector<Dimensions,int>(haloSize);
-        tarch::la::Vector<Dimensions,int> overlapCell = k;
+        tarch::la::Vector<DIMENSIONS,int> patchCell   = k + tarch::la::Vector<DIMENSIONS,int>(haloSize);
+        tarch::la::Vector<DIMENSIONS,int> overlapCell = k;
         patchCell(d)   = i;
         overlapCell(d) = i; // this is correct
 
@@ -184,7 +191,7 @@ void toolbox::blockstructured::projectPatchHaloOntoFaces(
         patchCellSerialised   = peano4::utils::dLinearised(patchCell,numberOfVolumesPerAxisInPatch+2*haloSize);
         overlapCellSerialised = toolbox::blockstructured::serialiseVoxelIndexInOverlap(overlapCell,numberOfVolumesPerAxisInPatch,haloSize,d);
         for (int j=0; j<unknowns+auxiliaryVariables; j++) {
-          faces[d+Dimensions][overlapCellSerialised*(unknowns+auxiliaryVariables)+j] =
+          faces[d+DIMENSIONS][overlapCellSerialised*(unknowns+auxiliaryVariables)+j] =
             Q[patchCellSerialised*(unknowns+auxiliaryVariables)+j];
         }
       }
@@ -198,13 +205,13 @@ void toolbox::blockstructured::extrapolatePatchSolutionAndProjectExtrapolatedHal
     int    haloSize,
     int    unknowns,
     int    auxiliaryVariables,
-    const double* __restrict__ Q,
-    double* __restrict__ leftFace,
-    double* __restrict__ bottomFace,
-    double* __restrict__ rightFace,
-    double* __restrict__ topFace
+    const double* NOALIAS Q,
+    double* NOALIAS leftFace,
+    double* NOALIAS bottomFace,
+    double* NOALIAS rightFace,
+    double* NOALIAS topFace
 ) {
-  assertionEquals( Dimensions, 2 );
+  assertionEquals( DIMENSIONS, 2 );
   double* faces[4] = { leftFace, bottomFace, rightFace, topFace };
   extrapolatePatchSolutionAndProjectExtrapolatedHaloOntoFaces(
     numberOfVolumesPerAxisInPatch,
@@ -222,15 +229,15 @@ void toolbox::blockstructured::extrapolatePatchSolutionAndProjectExtrapolatedHal
     int    haloSize,
     int    unknowns,
     int    auxiliaryVariables,
-    const double* __restrict__ Q,
-    double* __restrict__ leftFace,
-    double* __restrict__ bottomFace,
-    double* __restrict__ frontFace,
-    double* __restrict__ rightFace,
-    double* __restrict__ topFace,
-    double* __restrict__ backFace
+    const double* NOALIAS Q,
+    double* NOALIAS leftFace,
+    double* NOALIAS bottomFace,
+    double* NOALIAS frontFace,
+    double* NOALIAS rightFace,
+    double* NOALIAS topFace,
+    double* NOALIAS backFace
 ) {
-  assertionEquals( Dimensions, 3 );
+  assertionEquals( DIMENSIONS, 3 );
   double* faces[6] = { leftFace, bottomFace, frontFace, rightFace, topFace, backFace};
   extrapolatePatchSolutionAndProjectExtrapolatedHaloOntoFaces(
     numberOfVolumesPerAxisInPatch,
@@ -248,11 +255,11 @@ void toolbox::blockstructured::extrapolatePatchSolutionAndProjectExtrapolatedHal
     int    haloSize,
     int    unknowns,
     int    auxiliaryVariables,
-    const double* __restrict__ Q,
-    double* faces[2*Dimensions]
+    const double* NOALIAS Q,
+    double* faces[2*DIMENSIONS]
 ) {
   assertion(false);
-  for(int d=0; d<Dimensions; d++) {
+  for(int d=0; d<DIMENSIONS; d++) {
     /**
      * d-loop over all dimensions except d. The vector k's entry d is set
      * to 0. We start with the left/bottom face, i.e. the one closer to the
@@ -260,8 +267,8 @@ void toolbox::blockstructured::extrapolatePatchSolutionAndProjectExtrapolatedHal
      */
     dfore(k,numberOfVolumesPerAxisInPatch,d,0) {
       for (int i=0; i<haloSize; i++) {
-        tarch::la::Vector<Dimensions,int> patchCell   = k + tarch::la::Vector<Dimensions,int>(haloSize);
-        tarch::la::Vector<Dimensions,int> overlapCell = k;
+        tarch::la::Vector<DIMENSIONS,int> patchCell   = k + tarch::la::Vector<DIMENSIONS,int>(haloSize);
+        tarch::la::Vector<DIMENSIONS,int> overlapCell = k;
         patchCell(d)   = i;
         overlapCell(d) = i; // this is correct
 
@@ -279,7 +286,7 @@ void toolbox::blockstructured::extrapolatePatchSolutionAndProjectExtrapolatedHal
         patchCellSerialised   = peano4::utils::dLinearised(patchCell,numberOfVolumesPerAxisInPatch+2*haloSize);
         overlapCellSerialised = toolbox::blockstructured::serialiseVoxelIndexInOverlap(overlapCell,numberOfVolumesPerAxisInPatch,haloSize,d);
         for (int j=0; j<unknowns+auxiliaryVariables; j++) {
-          faces[d+Dimensions][overlapCellSerialised*(unknowns+auxiliaryVariables)+j] =
+          faces[d+DIMENSIONS][overlapCellSerialised*(unknowns+auxiliaryVariables)+j] =
             Q[patchCellSerialised*(unknowns+auxiliaryVariables)+j];
         }
       }

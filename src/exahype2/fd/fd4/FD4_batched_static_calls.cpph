@@ -1,6 +1,5 @@
 #include "FD4.h"
 #include "tarch/accelerator/accelerator.h"
-#include "tarch/multicore/otter.h"
 #include "exahype2/fd/LoopBody.h"
 #include "exahype2/fd/fd4/LoopBody.h"
 
@@ -27,9 +26,9 @@ namespace exahype2 {
           DifferentialSourceTermVariant         variant,
           const exahype2::enumerator::AoSLexicographicEnumerator& QInEnumerator,
           const exahype2::enumerator::AoSLexicographicEnumerator& QOutEnumerator,
-          const TempDataEnumerator& fluxEnumerator,
-          const TempDataEnumerator& differentialSourceEnumerator,
-          const TempDataEnumerator& KODissipationEnumerator,
+          const TempDataEnumerator& /*fluxEnumerator*/,
+          const TempDataEnumerator& /*differentialSourceEnumerator*/,
+          const TempDataEnumerator& /*KODissipationEnumerator*/,
           double* tempFluxX,
           double* tempFluxY,
           double* tempFluxZ,
@@ -43,13 +42,13 @@ namespace exahype2 {
           const bool evaluateKODissipation = KOSigma>0.0;
 
           // STEP 1: copy solution from old array to new array, or set all to zero
-          if ( Dimensions==3 and copyOldTimeStepAndScaleWithTimeStepSize ) {
+          if ( DIMENSIONS==3 and copyOldTimeStepAndScaleWithTimeStepSize ) {
             for (int x = 0; x < numberOfGridCellsPerPatchPerAxis; x++)
             for (int y = 0; y < numberOfGridCellsPerPatchPerAxis; y++)
             for (int z = 0; z < numberOfGridCellsPerPatchPerAxis; z++)
             for (int unknown=0; unknown<unknowns; unknown++)
             for (int patchIndex=0; patchIndex<patchData.numberOfCells; patchIndex++) {
-              const double timeStepSize = copyOldTimeStepAndScaleWithTimeStepSize ? patchData.dt : 1.0;
+              //const double timeStepSize = copyOldTimeStepAndScaleWithTimeStepSize ? patchData.dt : 1.0;
               ::exahype2::fd::internal::copySolution_LoopBody(
                   patchData.QIn[patchIndex],
                   QInEnumerator,
@@ -61,12 +60,12 @@ namespace exahype2 {
               );
             }
           }
-          else if (Dimensions==3 and not copyOldTimeStepAndScaleWithTimeStepSize){
+          else if (DIMENSIONS==3 and not copyOldTimeStepAndScaleWithTimeStepSize){
             for (int x = 0; x < numberOfGridCellsPerPatchPerAxis; x++)
             for (int y = 0; y < numberOfGridCellsPerPatchPerAxis; y++)
             for (int z = 0; z < numberOfGridCellsPerPatchPerAxis; z++)
             for (int patchIndex=0; patchIndex<patchData.numberOfCells; patchIndex++) {
-              const double timeStepSize = copyOldTimeStepAndScaleWithTimeStepSize ? patchData.dt : 1.0;
+              //const double timeStepSize = copyOldTimeStepAndScaleWithTimeStepSize ? patchData.dt : 1.0;
               for (int unknown=0; unknown<unknowns; unknown++) {
                 ::exahype2::fd::internal::clearSolution_LoopBody(
                     patchIndex,
@@ -78,12 +77,12 @@ namespace exahype2 {
               }
             }
           }
-          else if (Dimensions==2 and copyOldTimeStepAndScaleWithTimeStepSize) {
+          else if (DIMENSIONS==2 and copyOldTimeStepAndScaleWithTimeStepSize) {
             for (int x = 0; x < numberOfGridCellsPerPatchPerAxis; x++)
             for (int y = 0; y < numberOfGridCellsPerPatchPerAxis; y++)
             for (int unknown=0; unknown<unknowns; unknown++)
             for (int patchIndex=0; patchIndex<patchData.numberOfCells; patchIndex++) {
-              const double timeStepSize = copyOldTimeStepAndScaleWithTimeStepSize ? patchData.dt : 1.0;
+              //const double timeStepSize = copyOldTimeStepAndScaleWithTimeStepSize ? patchData.dt : 1.0;
               ::exahype2::fd::internal::copySolution_LoopBody(
                   patchData.QIn[patchIndex],
                   QInEnumerator,
@@ -100,7 +99,7 @@ namespace exahype2 {
             for (int y = 0; y < numberOfGridCellsPerPatchPerAxis; y++)
             for (int unknown=0; unknown<unknowns; unknown++)
             for (int patchIndex=0; patchIndex<patchData.numberOfCells; patchIndex++) {
-              const double timeStepSize = copyOldTimeStepAndScaleWithTimeStepSize ? patchData.dt : 1.0;
+              //const double timeStepSize = copyOldTimeStepAndScaleWithTimeStepSize ? patchData.dt : 1.0;
               ::exahype2::fd::internal::clearSolution_LoopBody(
                     patchIndex,
                     gridCellIndex2d(x,y),
@@ -113,7 +112,7 @@ namespace exahype2 {
 
 
           // Step 2: Add source terms
-          if (Dimensions==2 and evaluateAlgebraicSource) {
+          if (DIMENSIONS==2 and evaluateAlgebraicSource) {
             for (int x = 0; x < numberOfGridCellsPerPatchPerAxis; x++)
             for (int y = 0; y < numberOfGridCellsPerPatchPerAxis; y++)
             for (int patchIndex=0; patchIndex<patchData.numberOfCells; patchIndex++) {
@@ -132,7 +131,7 @@ namespace exahype2 {
               );
             }
           }
-          else if (Dimensions==3 and evaluateAlgebraicSource) {
+          else if (DIMENSIONS==3 and evaluateAlgebraicSource) {
             for (int x = 0; x < numberOfGridCellsPerPatchPerAxis; x++)
             for (int y = 0; y < numberOfGridCellsPerPatchPerAxis; y++)
             for (int z = 0; z < numberOfGridCellsPerPatchPerAxis; z++)
@@ -154,7 +153,7 @@ namespace exahype2 {
           }
 
           // STEP 3: Evaluate flux and update solution accordingly
-          if (evaluateFlux and Dimensions==2) {
+          if (evaluateFlux and DIMENSIONS==2) {
             for (int x = 0; x < numberOfGridCellsPerPatchPerAxis; x++)
             for (int y = 0; y < numberOfGridCellsPerPatchPerAxis; y++)
             for (int patchIndex=0; patchIndex<patchData.numberOfCells; patchIndex++) {
@@ -211,7 +210,7 @@ namespace exahype2 {
                 );
             }
           }
-          else if (evaluateFlux and Dimensions==3) {
+          else if (evaluateFlux and DIMENSIONS==3) {
             for (int x = 0; x < numberOfGridCellsPerPatchPerAxis; x++)
             for (int y = 0; y < numberOfGridCellsPerPatchPerAxis; y++)
             for (int z = 0; z < numberOfGridCellsPerPatchPerAxis; z++)
@@ -292,7 +291,7 @@ namespace exahype2 {
           }
 
           // STEP 4: Evaluate differential source and update solution accordingly
-          if (evaluateDifferentialSource and Dimensions==2) {
+          if (evaluateDifferentialSource and DIMENSIONS==2) {
             for (int x = 0; x < numberOfGridCellsPerPatchPerAxis; x++)
             for (int y = 0; y < numberOfGridCellsPerPatchPerAxis; y++)
             for (int patchIndex=0; patchIndex<patchData.numberOfCells; patchIndex++) {
@@ -350,7 +349,7 @@ namespace exahype2 {
               );
             }
           }
-          else if (evaluateDifferentialSource and Dimensions==3) {
+          else if (evaluateDifferentialSource and DIMENSIONS==3) {
             for (int x = 0; x < numberOfGridCellsPerPatchPerAxis; x++)
             for (int y = 0; y < numberOfGridCellsPerPatchPerAxis; y++)
             for (int z = 0; z < numberOfGridCellsPerPatchPerAxis; z++)
@@ -433,7 +432,7 @@ namespace exahype2 {
           }
 
           // STEP 5: compute the Kreiss Oliger dissipation and add it to the solution
-          if (evaluateKODissipation and Dimensions==2) {
+          if (evaluateKODissipation and DIMENSIONS==2) {
             for (int x = 0; x < numberOfGridCellsPerPatchPerAxis; x++)
             for (int y = 0; y < numberOfGridCellsPerPatchPerAxis; y++)
             for (int patchIndex=0; patchIndex<patchData.numberOfCells; patchIndex++) {
@@ -489,7 +488,7 @@ namespace exahype2 {
                 );
             }
           }
-          else if (evaluateKODissipation and Dimensions==3) {
+          else if (evaluateKODissipation and DIMENSIONS==3) {
               for (int x = 0; x < numberOfGridCellsPerPatchPerAxis; x++)
               for (int y = 0; y < numberOfGridCellsPerPatchPerAxis; y++)
               for (int z = 0; z < numberOfGridCellsPerPatchPerAxis; z++)
@@ -604,13 +603,13 @@ void exahype2::fd::fd4::timeStep_batched_heap_static_calls(
 
   double* tempFluxX =  evaluateFlux                                                ? tarch::allocateMemory( fluxEnumerator.size(),tarch::MemoryLocation::Heap ) : nullptr;
   double* tempFluxY =  evaluateFlux                                                ? tarch::allocateMemory( fluxEnumerator.size(),tarch::MemoryLocation::Heap ) : nullptr;
-  double* tempFluxZ = (evaluateFlux and Dimensions==3)                             ? tarch::allocateMemory( fluxEnumerator.size(),tarch::MemoryLocation::Heap ) : nullptr;
+  double* tempFluxZ = (evaluateFlux and DIMENSIONS==3)                             ? tarch::allocateMemory( fluxEnumerator.size(),tarch::MemoryLocation::Heap ) : nullptr;
   double* tempDifferentialSourceX =  evaluateDifferentialSource                    ? tarch::allocateMemory( differentialSourceEnumerator.size(),tarch::MemoryLocation::Heap ) : nullptr;
   double* tempDifferentialSourceY =  evaluateDifferentialSource                    ? tarch::allocateMemory( differentialSourceEnumerator.size(),tarch::MemoryLocation::Heap ) : nullptr;
-  double* tempDifferentialSourceZ = (evaluateDifferentialSource and Dimensions==3) ? tarch::allocateMemory( differentialSourceEnumerator.size(),tarch::MemoryLocation::Heap ) : nullptr;
+  double* tempDifferentialSourceZ = (evaluateDifferentialSource and DIMENSIONS==3) ? tarch::allocateMemory( differentialSourceEnumerator.size(),tarch::MemoryLocation::Heap ) : nullptr;
   double* tempKODissipationX      =  evaluateKODissipation                         ? tarch::allocateMemory( KODissipationEnumerator.size(),tarch::MemoryLocation::Heap ) : nullptr;
   double* tempKODissipationY      =  evaluateKODissipation                         ? tarch::allocateMemory( KODissipationEnumerator.size(),tarch::MemoryLocation::Heap ) : nullptr;
-  double* tempKODissipationZ      = (evaluateKODissipation      and Dimensions==3) ? tarch::allocateMemory( KODissipationEnumerator.size(),tarch::MemoryLocation::Heap ) : nullptr;
+  double* tempKODissipationZ      = (evaluateKODissipation      and DIMENSIONS==3) ? tarch::allocateMemory( KODissipationEnumerator.size(),tarch::MemoryLocation::Heap ) : nullptr;
 
   internal::timeStep_batched_static_calls<Solver, numberOfGridCellsPerPatchPerAxis, haloSize, unknowns, auxiliaryVariables, TempDataEnumerator>(
     patchData,
@@ -666,7 +665,7 @@ static void exahype2::fd::fd4::timeStep_batched_heap_multicore_static_calls(
   bool                                  copyOldTimeStepAndScaleWithTimeStepSize,
   DifferentialSourceTermVariant         variant
 ) {
-  #if defined(SharedOMP)
+  #if defined(WITH_OPENMP)
   ::exahype2::fd::fd4::omp::timeStep_batched_heap_multicore_static_calls<
     Solver,
     numberOfGridCellsPerPatchPerAxis,

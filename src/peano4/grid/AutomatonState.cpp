@@ -7,11 +7,11 @@
 
 peano4::grid::AutomatonState::AutomatonState(
   const int                                         __level,
-  const tarch::la::Vector<Dimensions, double>&      __x,
-  const tarch::la::Vector<Dimensions, double>&      __h,
+  const tarch::la::Vector<DIMENSIONS, double>&      __x,
+  const tarch::la::Vector<DIMENSIONS, double>&      __h,
   const bool                                        __inverted,
-  const std::bitset<Dimensions>&                    __evenFlags,
-  const tarch::la::Vector<DimensionsTimesTwo, int>& __accessNumber
+  const std::bitset<DIMENSIONS>&                    __evenFlags,
+  const tarch::la::Vector<TWO_TIMES_D, int>& __accessNumber
 ) {
   setLevel(__level);
   setX(__x);
@@ -63,14 +63,14 @@ std::string peano4::grid::AutomatonState::toString() const {
   return out.str();
 }
 
-#ifdef Parallel
+#ifdef WITH_MPI
 
 #if !defined(__MPI_ATTRIBUTES_LANGUAGE_EXTENSION__)
 MPI_Datatype peano4::grid::AutomatonState::Datatype = MPI_DATATYPE_NULL;
 #endif
 
 MPI_Datatype peano4::grid::AutomatonState::getForkDatatype() { return Datatype; }
-MPI_Datatype peano4::grid::AutomatonState::getGlobalCommunciationDatatype() { return Datatype; }
+MPI_Datatype peano4::grid::AutomatonState::getGlobalCommunicationDatatype() { return Datatype; }
 MPI_Datatype peano4::grid::AutomatonState::getJoinDatatype() { return Datatype; }
 MPI_Datatype peano4::grid::AutomatonState::getBoundaryExchangeDatatype() { return Datatype; }
 MPI_Datatype peano4::grid::AutomatonState::getMultiscaleDataExchangeDatatype() { return Datatype; }
@@ -82,7 +82,7 @@ void peano4::grid::AutomatonState::freeForkDatatype() {
   }
 }
 
-void peano4::grid::AutomatonState::freeGlobalCommunciationDatatype() {
+void peano4::grid::AutomatonState::freeGlobalCommunicationDatatype() {
   if (Datatype != MPI_DATATYPE_NULL) {
     MPI_Type_free(&Datatype);
     Datatype = MPI_DATATYPE_NULL;
@@ -133,10 +133,10 @@ void peano4::grid::AutomatonState::initDatatype() {
   blocklen[counter] = 1;
   counter++;
   subtypes[counter] = MPI_DOUBLE;
-  blocklen[counter] = Dimensions;
+  blocklen[counter] = DIMENSIONS;
   counter++;
   subtypes[counter] = MPI_DOUBLE;
-  blocklen[counter] = Dimensions;
+  blocklen[counter] = DIMENSIONS;
   counter++;
   subtypes[counter] = MPI_BYTE;
   blocklen[counter] = 1;
@@ -145,7 +145,7 @@ void peano4::grid::AutomatonState::initDatatype() {
   blocklen[counter] = 1;
   counter++;
   subtypes[counter] = MPI_INT;
-  blocklen[counter] = DimensionsTimesTwo;
+  blocklen[counter] = TWO_TIMES_D;
   counter++;
 
   MPI_Aint baseFirstInstance;
@@ -192,7 +192,7 @@ void peano4::grid::AutomatonState::initDatatype() {
   getJoinDatatype();
   getBoundaryExchangeDatatype();
   getMultiscaleDataExchangeDatatype();
-  getGlobalCommunciationDatatype();
+  getGlobalCommunicationDatatype();
 #endif
 }
 
@@ -202,7 +202,7 @@ void peano4::grid::AutomatonState::shutdownDatatype() {
   freeJoinDatatype();
   freeBoundaryExchangeDatatype();
   freeMultiscaleDataExchangeDatatype();
-  freeGlobalCommunciationDatatype();
+  freeGlobalCommunicationDatatype();
 #else
   MPI_Datatype type = Datatype;
   MPI_Type_free(&type);
@@ -262,7 +262,7 @@ void peano4::grid::AutomatonState::receive(
 }
 #endif
 
-#ifdef Parallel
+#ifdef WITH_MPI
 void peano4::grid::AutomatonState::sendAndPollDanglingMessages(
   const peano4::grid::AutomatonState& message,
   int                                 destination,

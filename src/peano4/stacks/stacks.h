@@ -2,10 +2,7 @@
 // use, please see the copyright notice at www.peano-framework.org
 #pragma once
 
-
 #include <string>
-#include "config.h"
-
 
 namespace peano4 {
   namespace stacks {
@@ -15,7 +12,7 @@ namespace peano4 {
       MPIReceive
     };
 
-    #if !defined(Parallel)
+    #if !defined(WITH_MPI)
     /**
      * My stacks need send and receive signature.
      */

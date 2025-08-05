@@ -13,8 +13,6 @@
 
 #include "../mpi/Rank.h"
 
-#include "config.h"
-
 #ifdef UseScoreP
 #include <scorep/SCOREP_User.h>
 #endif
@@ -83,7 +81,7 @@ std::string tarch::logging::ScorePLogger::constructMessageString(
 }
 
 void tarch::logging::ScorePLogger::debug(long int timestampNanoseconds, int rank, int threadId, const std::string& trace, const std::string& message) {
-  #if !defined(PeanoDebug) || PeanoDebug<1
+  #if !defined(PEANO_DEBUG) || PEANO_DEBUG<1
   assertion(false);
   #endif
 

@@ -3,11 +3,10 @@
 #pragma once
 
 
-#include "config.h"
 #include "tarch/CompilerSpecificSettings.h"
 
 
-#ifdef Parallel
+#ifdef WITH_MPI
 #include <mpi.h>
 #endif
 

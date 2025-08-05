@@ -20,30 +20,30 @@ namespace applications {
   namespace exahype2 {
     namespace ccz4 {
       void gaugeWave(
-        double * __restrict__ Q, // Q[64+0],
-        const tarch::la::Vector<Dimensions,double>&  x,
+        double * NOALIAS Q, // Q[64+0],
+        const tarch::la::Vector<DIMENSIONS,double>&  x,
         double t
       );
       void diagonal_gaugeWave(
-        double * __restrict__ Q, // Q[64+0],
-        const tarch::la::Vector<Dimensions,double>&  x,
+        double * NOALIAS Q, // Q[64+0],
+        const tarch::la::Vector<DIMENSIONS,double>&  x,
         double t
       );
       void linearWave(
-        double * __restrict__ Q, // Q[64+0],
-        const tarch::la::Vector<Dimensions,double>&  X,
+        double * NOALIAS Q, // Q[64+0],
+        const tarch::la::Vector<DIMENSIONS,double>&  X,
         double t
       );
       void flat(
-        double * __restrict__ Q, // Q[64+0],
-        const tarch::la::Vector<Dimensions,double>&  X,
+        double * NOALIAS Q, // Q[64+0],
+        const tarch::la::Vector<DIMENSIONS,double>&  X,
         double t
       );
 
       #ifdef IncludeTwoPunctures
       void ApplyTwoPunctures(
-        double * __restrict__ Q, // Q[64+0],
-        const tarch::la::Vector<Dimensions,double>&  X,
+        double * NOALIAS Q, // Q[64+0],
+        const tarch::la::Vector<DIMENSIONS,double>&  X,
         double t,
 	TP::TwoPunctures* tp,
         bool low_res

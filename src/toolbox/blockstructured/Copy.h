@@ -2,6 +2,7 @@
 // use, please see the copyright notice at www.peano-framework.org
 #pragma once
 
+#include "tarch/CompilerSpecificSettings.h"
 
 namespace toolbox {
   namespace blockstructured {
@@ -19,7 +20,7 @@ namespace toolbox {
      *   halo layer size if you have a halo
      *
      * @param source Pointer to the source data. This is the whole input patch stored as AoS.
-     *   It has the dimensions @f$ (numberOfDoFsPerAxisInPatch+2*sourceHalo)^Dimensions \cdot sourceUnknowns @f$.
+     *   It has the dimensions @f$ (numberOfDoFsPerAxisInPatch+2*sourceHalo)^DIMENSIONS \cdot sourceUnknowns @f$.
      *
      * @param sourceIndex Which index in source is to be copied over to the destination field.
      *   Has to be greater equals to zero and has to be smaller than sourceUnknowns.
@@ -27,11 +28,11 @@ namespace toolbox {
      */
     void copyUnknown(
       int                                numberOfDoFsPerAxisInPatch,
-      const double* __restrict__         source,
+      const double* NOALIAS         source,
       int                                sourceIndex,
       int                                sourceUnknowns,
       int                                sourceHalo,
-      double* __restrict__               dest,
+      double* NOALIAS               dest,
       int                                destIndex,
       int                                destUnknowns,
       int                                destHalo
@@ -42,20 +43,20 @@ namespace toolbox {
      */
     void copyUnknowns(
       int                                numberOfDoFsPerAxisInPatch,
-      const double* __restrict__         source,
+      const double* NOALIAS         source,
       int                                sourceHalo,
-      double* __restrict__               dest,
+      double* NOALIAS               dest,
       int                                destHalo,
       int                                unknowns
     );
 
     double copyUnknownAndComputeMaxDifference(
       int                                numberOfDoFsPerAxisInPatch,
-      const double* __restrict__         source,
+      const double* NOALIAS         source,
       int                                sourceIndex,
       int                                sourceUnknowns,
       int                                sourceHalo,
-      double* __restrict__               dest,
+      double* NOALIAS               dest,
       int                                destIndex,
       int                                destUnknowns,
       int                                destHalo

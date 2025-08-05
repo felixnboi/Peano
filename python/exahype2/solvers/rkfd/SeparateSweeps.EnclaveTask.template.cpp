@@ -9,9 +9,6 @@
 // user includes
 {{SOLVER_INCLUDES}}
 
-#include "config.h"
-
-
 #include "exahype2/CellData.h"
 #include "exahype2/EnclaveBookkeeping.h"
 #include "exahype2/EnclaveTask.h"
@@ -27,7 +24,6 @@
 #include "tarch/CompilerSpecificSettings.h"
 
 #include "tarch/multicore/smartScheduling.h"
-#include "tarch/multicore/otter.h"
 
 #include "tarch/mpi/DoubleMessage.h"
 #include "tarch/mpi/IntegerMessage.h"
@@ -52,8 +48,8 @@ double {{NAMESPACE | join("::")}}::{{CLASSNAME}}::applyKernelToCell(
   const ::peano4::datamanagement::CellMarker& marker,
   double                                      t,
   double                                      dt,
-  double* __restrict__                        reconstructedPatch,
-  double* __restrict__                        targetPatch
+  double* NOALIAS                        reconstructedPatch,
+  double* NOALIAS                        targetPatch
 ) {
   ::exahype2::CellData  patchData( reconstructedPatch, marker.x(), marker.h(), t, dt, targetPatch );
 
@@ -96,8 +92,8 @@ double {{NAMESPACE | join("::")}}::{{CLASSNAME}}::applyKernelToCell(
   const ::peano4::datamanagement::CellMarker& marker,
   double                                      t,
   double                                      dt,
-  double* __restrict__                        reconstructedPatch,
-  double* __restrict__                        output
+  double* NOALIAS                        reconstructedPatch,
+  double* NOALIAS                        output
 ):
   ::exahype2::EnclaveTask(
     _enclaveTaskTypeId,
@@ -106,7 +102,7 @@ double {{NAMESPACE | join("::")}}::{{CLASSNAME}}::applyKernelToCell(
     dt,
     reconstructedPatch,
     output,
-    #if Dimensions==2
+    #if DIMENSIONS==2
     ({{NUMBER_OF_GRID_CELLS_PER_PATCH_PER_AXIS}}+2*{{OVERLAP}}) * ({{NUMBER_OF_GRID_CELLS_PER_PATCH_PER_AXIS}}+2*{{OVERLAP}}) * ({{NUMBER_OF_UNKNOWNS}}+{{NUMBER_OF_AUXILIARY_VARIABLES}}),
     {{NUMBER_OF_GRID_CELLS_PER_PATCH_PER_AXIS}} * {{NUMBER_OF_GRID_CELLS_PER_PATCH_PER_AXIS}} * {{NUMBER_OF_UNKNOWNS}},
     #else
@@ -183,7 +179,7 @@ void {{NAMESPACE | join("::")}}::{{CLASSNAME}}::moveTask(int rank, int tag, MPI_
 smartmpi::Task* {{NAMESPACE | join("::")}}::{{CLASSNAME}}::receiveTask(int rank, int tag, MPI_Comm communicator) {
   peano4::grid::GridTraversalEvent dummyEvent;
   const int NumberOfInputValues =
-    #if Dimensions==2
+    #if DIMENSIONS==2
     {{NUMBER_OF_DOUBLE_VALUES_IN_PATCH_PLUS_HALO_2D}};
     #else
     {{NUMBER_OF_DOUBLE_VALUES_IN_PATCH_PLUS_HALO_3D}};
@@ -272,7 +268,7 @@ smartmpi::Task* {{NAMESPACE | join("::")}}::{{CLASSNAME}}::receiveOutcome(int ra
   logInfo( "receiveOutcome(...)", "rank=" << rank << ", tag=" << tag );
   peano4::grid::GridTraversalEvent dummyEvent;
   const int NumberOfResultValues =
-    #if Dimensions==2
+    #if DIMENSIONS==2
     {{NUMBER_OF_DOUBLE_VALUES_IN_PATCH_2D}};
     #else
     {{NUMBER_OF_DOUBLE_VALUES_IN_PATCH_3D}};
@@ -378,7 +374,7 @@ bool {{NAMESPACE | join("::")}}::{{CLASSNAME}}::fuse( const std::list<Task*>& ot
   bool foundOffloadingBranch = false;
 
 
-  #if defined(GPUOffloadingOMP)
+  #if defined(WITH_GPU_OMP_TARGET)
   if (targetDevice>=0) {
     foundOffloadingBranch = true;
     ::exahype2::fd::{{KERNEL_NAMESPACE}}::omp::{{FUSED_COMPUTE_KERNEL_CALL_GPU}}
@@ -392,7 +388,7 @@ bool {{NAMESPACE | join("::")}}::{{CLASSNAME}}::fuse( const std::list<Task*>& ot
   }
   #endif
 
-  #if defined(GPUOffloadingSYCL)
+  #if defined(WITH_GPU_SYCL)
   if (targetDevice>=0 or targetDevice==Host) {
     foundOffloadingBranch = true;
 

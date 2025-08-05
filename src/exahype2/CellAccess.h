@@ -29,7 +29,7 @@ namespace exahype2 {
   class CellAccess {
   public:
     CellAccess(
-      const double* __restrict__ QIn,
+      const double* NOALIAS QIn,
       int haloSize,
       int unknowns,
       int numberOfAuxiliaryVariables,
@@ -47,8 +47,8 @@ namespace exahype2 {
      * its kth unknown. Pass in {-1,0,0} for example to access the left
      * neighbour of a cell.
      */
-    const double* __restrict__ operator()(const tarch::la::Vector<Dimensions, int>& relativeCellPosition) const;
-    double operator()(const tarch::la::Vector<Dimensions, int>& relativeCellPosition, int unknown) const;
+    const double* operator()(const tarch::la::Vector<DIMENSIONS, int>& relativeCellPosition) const;
+    double operator()(const tarch::la::Vector<DIMENSIONS, int>& relativeCellPosition, int unknown) const;
 
     double centre(int unknown) const;
 
@@ -56,8 +56,8 @@ namespace exahype2 {
      * Return access to the left neighbour. Left means left along coordinate
      * axis normal.
      */
-    const double* __restrict__ left(int normal) const;
-    const double* __restrict__ right(int normal) const;
+    const double* left(int normal) const;
+    const double* right(int normal) const;
 
     double left(int normal, int unknown) const;
     double right(int normal, int unknown) const;
@@ -65,7 +65,7 @@ namespace exahype2 {
     std::string toString() const;
 
   private:
-    const double* __restrict__ _QIn;
+    const double* NOALIAS _QIn;
     const int _haloSize;
     const int _unknowns;
     const int _numberOfAuxiliaryVariables;

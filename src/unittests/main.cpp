@@ -1,45 +1,28 @@
 // This file is part of the Peano project. For conditions of distribution and
 // use, please see the copyright notice at www.peano-framework.org
-#include "config.h"
-
-#include <fenv.h>
-#pragma float_control(precise, on)
-#pragma STDC FENV_ACCESS ON
-
-#include "peano4/parallel/Node.h"
-#include "peano4/peano4.h"
 #include "peano4/UnitTests.h"
-#include "tarch/logging/ChromeTraceFileLogger.h"
-#include "tarch/logging/CommandLineLogger.h"
+#include "peano4/peano4.h"
+#include "tarch/UnitTests.h"
 #include "tarch/logging/Log.h"
 #include "tarch/logging/LogFilter.h"
-#include "tarch/mpi/Rank.h"
-#include "tarch/multicore/Core.h"
-#include "tarch/UnitTests.h"
 
-#ifdef UseToolboxBlockstructured
+#ifdef ENABLE_TOOLBOX_BLOCKSTRUCTURED
 #include "toolbox/blockstructured/UnitTests.h"
 #endif
 
-#ifdef UseToolboxFiniteElements
-#include "toolbox/finiteelements/UnitTests.h"
-#endif
-
-#ifdef UseToolboxMultiprecision
-#include "toolbox/multiprecision/UnitTests.h"
-#endif
-
-#ifdef UseToolboxParticles
-#include "toolbox/particles/assignmentchecks/UnitTests.h"
+#ifdef ENABLE_TOOLBOX_PARTICLES
 #include "toolbox/particles/UnitTests.h"
 #endif
 
-#ifdef UseExaHyPE
+#ifdef ENABLE_EXAHYPE
 #include "exahype2/UnitTests.h"
 #endif
 
-#ifdef UseSWIFT
-#include "swift2/UnitTests.h"
+#if defined(__linux)
+#include <cfenv>
+#include <fenv.h>
+#pragma float_control(precise, on)
+#pragma STDC FENV_ACCESS ON
 #endif
 
 tarch::logging::Log _log("unittests");
@@ -58,48 +41,22 @@ int runTests() {
   unitTestsErrors += tests->getNumberOfErrors();
   delete tests;
 
-#ifdef UseToolboxBlockstructured
+#ifdef ENABLE_TOOLBOX_BLOCKSTRUCTURED
   tests = toolbox::blockstructured::getUnitTests();
   tests->run();
   unitTestsErrors += tests->getNumberOfErrors();
   delete tests;
 #endif
 
-#ifdef UseToolboxFiniteElements
-  tests = toolbox::finiteelements::getUnitTests();
-  tests->run();
-  unitTestsErrors += tests->getNumberOfErrors();
-  delete tests;
-#endif
-
-#ifdef UseToolboxMultiprecision
-  tests = toolbox::multiprecision::getUnitTests();
-  tests->run();
-  unitTestsErrors += tests->getNumberOfErrors();
-  delete tests;
-#endif
-
-#ifdef UseToolboxParticles
+#ifdef ENABLE_TOOLBOX_PARTICLES
   tests = toolbox::particles::getUnitTests();
   tests->run();
   unitTestsErrors += tests->getNumberOfErrors();
   delete tests;
-
-  tests = toolbox::particles::assignmentchecks::getUnitTests();
-  tests->run();
-  unitTestsErrors += tests->getNumberOfErrors();
-  delete tests;
 #endif
 
-#ifdef UseExaHyPE
+#ifdef ENABLE_EXAHYPE
   tests = exahype2::getUnitTests();
-  tests->run();
-  unitTestsErrors += tests->getNumberOfErrors();
-  delete tests;
-#endif
-
-#ifdef UseSWIFT
-  tests = swift2::getUnitTests();
   tests->run();
   unitTestsErrors += tests->getNumberOfErrors();
   delete tests;
@@ -108,8 +65,6 @@ int runTests() {
   if (unitTestsErrors != 0) {
     logError("main()", unitTestsErrors << " unit tests failed. Quit.");
     return EXIT_FAILURE;
-  } else {
-    logInfo("main()", "All unit tests passed.")
   }
 
   return EXIT_SUCCESS;
@@ -120,24 +75,6 @@ int main(int argc, char** argv) {
     tarch::logging::LogFilter::FilterListEntry(
       tarch::logging::LogFilter::FilterListEntry::TargetDebug,
       tarch::logging::LogFilter::FilterListEntry::AnyRank,
-      "peano4",
-      tarch::logging::LogFilter::FilterListEntry::BlackListEntry,
-      tarch::logging::LogFilter::FilterListEntry::AlwaysOn
-    )
-  );
-  tarch::logging::LogFilter::getInstance().addFilterListEntry(
-    tarch::logging::LogFilter::FilterListEntry(
-      tarch::logging::LogFilter::FilterListEntry::TargetTrace,
-      tarch::logging::LogFilter::FilterListEntry::AnyRank,
-      "peano4",
-      tarch::logging::LogFilter::FilterListEntry::BlackListEntry,
-      tarch::logging::LogFilter::FilterListEntry::AlwaysOn
-    )
-  );
-  tarch::logging::LogFilter::getInstance().addFilterListEntry(
-    tarch::logging::LogFilter::FilterListEntry(
-      tarch::logging::LogFilter::FilterListEntry::TargetDebug,
-      tarch::logging::LogFilter::FilterListEntry::AnyRank,
       "tarch",
       tarch::logging::LogFilter::FilterListEntry::BlackListEntry,
       tarch::logging::LogFilter::FilterListEntry::AlwaysOn
@@ -154,9 +91,28 @@ int main(int argc, char** argv) {
   );
   tarch::logging::LogFilter::getInstance().addFilterListEntry(
     tarch::logging::LogFilter::FilterListEntry(
+      tarch::logging::LogFilter::FilterListEntry::TargetInfo,
+      tarch::logging::LogFilter::FilterListEntry::AnyRank,
+      "tarch",
+      tarch::logging::LogFilter::FilterListEntry::BlackListEntry,
+      tarch::logging::LogFilter::FilterListEntry::AlwaysOn
+    )
+  );
+  tarch::logging::LogFilter::getInstance().addFilterListEntry(
+    tarch::logging::LogFilter::FilterListEntry(
+      tarch::logging::LogFilter::FilterListEntry::TargetInfo,
+      0,
+      "tarch",
+      tarch::logging::LogFilter::FilterListEntry::WhiteListEntry,
+      tarch::logging::LogFilter::FilterListEntry::AlwaysOn
+    )
+  );
+
+  tarch::logging::LogFilter::getInstance().addFilterListEntry(
+    tarch::logging::LogFilter::FilterListEntry(
       tarch::logging::LogFilter::FilterListEntry::TargetDebug,
       tarch::logging::LogFilter::FilterListEntry::AnyRank,
-      "exahype2",
+      "peano4",
       tarch::logging::LogFilter::FilterListEntry::BlackListEntry,
       tarch::logging::LogFilter::FilterListEntry::AlwaysOn
     )
@@ -165,11 +121,30 @@ int main(int argc, char** argv) {
     tarch::logging::LogFilter::FilterListEntry(
       tarch::logging::LogFilter::FilterListEntry::TargetTrace,
       tarch::logging::LogFilter::FilterListEntry::AnyRank,
-      "exahype2",
+      "peano4",
       tarch::logging::LogFilter::FilterListEntry::BlackListEntry,
       tarch::logging::LogFilter::FilterListEntry::AlwaysOn
     )
   );
+  tarch::logging::LogFilter::getInstance().addFilterListEntry(
+    tarch::logging::LogFilter::FilterListEntry(
+      tarch::logging::LogFilter::FilterListEntry::TargetInfo,
+      tarch::logging::LogFilter::FilterListEntry::AnyRank,
+      "peano4",
+      tarch::logging::LogFilter::FilterListEntry::BlackListEntry,
+      tarch::logging::LogFilter::FilterListEntry::AlwaysOn
+    )
+  );
+  tarch::logging::LogFilter::getInstance().addFilterListEntry(
+    tarch::logging::LogFilter::FilterListEntry(
+      tarch::logging::LogFilter::FilterListEntry::TargetInfo,
+      0,
+      "peano4",
+      tarch::logging::LogFilter::FilterListEntry::WhiteListEntry,
+      tarch::logging::LogFilter::FilterListEntry::AlwaysOn
+    )
+  );
+
   tarch::logging::LogFilter::getInstance().addFilterListEntry(
     tarch::logging::LogFilter::FilterListEntry(
       tarch::logging::LogFilter::FilterListEntry::TargetDebug,
@@ -179,27 +154,6 @@ int main(int argc, char** argv) {
       tarch::logging::LogFilter::FilterListEntry::AlwaysOn
     )
   );
-
-  // White- or blacklist assignment checks traces
-  tarch::logging::LogFilter::getInstance().addFilterListEntry(
-    tarch::logging::LogFilter::FilterListEntry(
-      tarch::logging::LogFilter::FilterListEntry::TargetTrace,
-      tarch::logging::LogFilter::FilterListEntry::AnyRank,
-      "toolbox::particles::assignmentchecks",
-      tarch::logging::LogFilter::FilterListEntry::BlackListEntry,
-      tarch::logging::LogFilter::FilterListEntry::AlwaysOn
-    )
-  );
-  tarch::logging::LogFilter::getInstance().addFilterListEntry(
-    tarch::logging::LogFilter::FilterListEntry(
-      tarch::logging::LogFilter::FilterListEntry::TargetDebug,
-      tarch::logging::LogFilter::FilterListEntry::AnyRank,
-      "toolbox::particles::assignmentchecks",
-      tarch::logging::LogFilter::FilterListEntry::BlackListEntry,
-      tarch::logging::LogFilter::FilterListEntry::AlwaysOn
-    )
-  );
-
   tarch::logging::LogFilter::getInstance().addFilterListEntry(
     tarch::logging::LogFilter::FilterListEntry(
       tarch::logging::LogFilter::FilterListEntry::TargetTrace,
@@ -209,12 +163,11 @@ int main(int argc, char** argv) {
       tarch::logging::LogFilter::FilterListEntry::AlwaysOn
     )
   );
-
   tarch::logging::LogFilter::getInstance().addFilterListEntry(
     tarch::logging::LogFilter::FilterListEntry(
       tarch::logging::LogFilter::FilterListEntry::TargetInfo,
       tarch::logging::LogFilter::FilterListEntry::AnyRank,
-      "tarch",
+      "toolbox",
       tarch::logging::LogFilter::FilterListEntry::BlackListEntry,
       tarch::logging::LogFilter::FilterListEntry::AlwaysOn
     )
@@ -222,8 +175,27 @@ int main(int argc, char** argv) {
   tarch::logging::LogFilter::getInstance().addFilterListEntry(
     tarch::logging::LogFilter::FilterListEntry(
       tarch::logging::LogFilter::FilterListEntry::TargetInfo,
+      0,
+      "toolbox",
+      tarch::logging::LogFilter::FilterListEntry::WhiteListEntry,
+      tarch::logging::LogFilter::FilterListEntry::AlwaysOn
+    )
+  );
+
+  tarch::logging::LogFilter::getInstance().addFilterListEntry(
+    tarch::logging::LogFilter::FilterListEntry(
+      tarch::logging::LogFilter::FilterListEntry::TargetDebug,
       tarch::logging::LogFilter::FilterListEntry::AnyRank,
-      "peano4",
+      "exahype2",
+      tarch::logging::LogFilter::FilterListEntry::BlackListEntry,
+      tarch::logging::LogFilter::FilterListEntry::AlwaysOn
+    )
+  );
+  tarch::logging::LogFilter::getInstance().addFilterListEntry(
+    tarch::logging::LogFilter::FilterListEntry(
+      tarch::logging::LogFilter::FilterListEntry::TargetTrace,
+      tarch::logging::LogFilter::FilterListEntry::AnyRank,
+      "exahype2",
       tarch::logging::LogFilter::FilterListEntry::BlackListEntry,
       tarch::logging::LogFilter::FilterListEntry::AlwaysOn
     )
@@ -241,31 +213,13 @@ int main(int argc, char** argv) {
     tarch::logging::LogFilter::FilterListEntry(
       tarch::logging::LogFilter::FilterListEntry::TargetInfo,
       0,
-      "tarch",
-      tarch::logging::LogFilter::FilterListEntry::WhiteListEntry,
-      tarch::logging::LogFilter::FilterListEntry::AlwaysOn
-    )
-  );
-  tarch::logging::LogFilter::getInstance().addFilterListEntry(
-    tarch::logging::LogFilter::FilterListEntry(
-      tarch::logging::LogFilter::FilterListEntry::TargetInfo,
-      0,
-      "peano4",
-      tarch::logging::LogFilter::FilterListEntry::WhiteListEntry,
-      tarch::logging::LogFilter::FilterListEntry::AlwaysOn
-    )
-  );
-  tarch::logging::LogFilter::getInstance().addFilterListEntry(
-    tarch::logging::LogFilter::FilterListEntry(
-      tarch::logging::LogFilter::FilterListEntry::TargetInfo,
-      0,
       "exahype2",
       tarch::logging::LogFilter::FilterListEntry::WhiteListEntry,
       tarch::logging::LogFilter::FilterListEntry::AlwaysOn
     )
   );
 
-#if Dimensions == 2
+#if DIMENSIONS == 2
   auto DomainOffset = {0.0, 0.0};
   auto DomainSize   = {1.0, 1.0};
 #else
@@ -275,7 +229,10 @@ int main(int argc, char** argv) {
 
   peano4::init(&argc, &argv, DomainOffset, DomainSize, 0);
 
+#if defined(__linux)
+  // feenableexcept(FE_ALL_EXCEPT & ~FE_INEXACT);
   feenableexcept(FE_DIVBYZERO | FE_INVALID | FE_OVERFLOW);
+#endif
 
   int returnCode = runTests();
 

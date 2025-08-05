@@ -5,12 +5,12 @@
 #include "DGMatrices.h"
 #include "Quadrature.h"
 #include "BufferSizes.h"
-
-#include "exahype2/dg/DGUtils.h"
-
 {% if USE_LIBXSMM %}
 #include "Gemms.h"
 {% endif %}
+
+#include "exahype2/dg/DGUtils.h"
+#include "tarch/accelerator/MemoryManager.h"
 
 #include <cstring>
 #include <algorithm>
@@ -31,8 +31,8 @@ pCompType picardIteration(
   pCompType* NOALIAS                            gradQ,
   pCompType* NOALIAS                            new_lQi_slice,
   const cStoreType* const NOALIAS               luh,
-  const tarch::la::Vector<Dimensions, double>&  cellCentre,
-  const tarch::la::Vector<Dimensions, double>&  cellSize,
+  const tarch::la::Vector<DIMENSIONS, double>&  cellCentre,
+  const tarch::la::Vector<DIMENSIONS, double>&  cellSize,
   const double                                  timeStamp,
   const double                                  timeStepSize
 );
@@ -44,15 +44,16 @@ pCompType picardIteration(
 template <typename cStoreType, typename pCompType, typename pStoreType>
 int {{FULL_QUALIFIED_NAMESPACE}}::fusedSpaceTimePredictorVolumeIntegral(
   [[maybe_unused]] {{FULL_QUALIFIED_SOLVER_NAME}}&  solver,
-  pStoreType* const NOALIAS                         lQhbnd[TwoTimesD],
-  pStoreType* const NOALIAS                         lFhbnd[TwoTimesD],
+  pStoreType* const NOALIAS                         lQhbnd[TWO_TIMES_D],
+  pStoreType* const NOALIAS                         lFhbnd[TWO_TIMES_D],
   cStoreType* const NOALIAS                         luh,
-  const tarch::la::Vector<Dimensions, double>&      cellCentre,
-  const tarch::la::Vector<Dimensions, double>&      cellSize,
+  const tarch::la::Vector<DIMENSIONS, double>&      cellCentre,
+  const tarch::la::Vector<DIMENSIONS, double>&      cellSize,
   const double                                      timeStamp,
   const double                                      timeStepSize
 ) {
   pCompType memory[getFusedSTPVISize()] __attribute__((aligned({{ALIGNMENT}})));
+  //pCompType* memory = tarch::accelerator::MemoryManager::getInstance().allocate<pCompType>(getFusedSTPVISize(), tarch::MemoryLocation::Heap, tarch::accelerator::Device::DefaultDevice);
 
   pCompType* lQi   = memory + getlQiShift();
   pCompType* lQhi  = memory + getlQhiShift();
@@ -87,7 +88,7 @@ int {{FULL_QUALIFIED_NAMESPACE}}::fusedSpaceTimePredictorVolumeIntegral(
   //****** Picard ******
   //********************
 
-  const double invDx[Dimensions] = {1.0 / cellSize[0], 1.0 / cellSize[1]
+  const double invDx[DIMENSIONS] = {1.0 / cellSize[0], 1.0 / cellSize[1]
     {% if DIMENSIONS == 3 %}
       , 1.0 / cellSize[2]
     {% endif %}
@@ -143,7 +144,7 @@ int {{FULL_QUALIFIED_NAMESPACE}}::fusedSpaceTimePredictorVolumeIntegral(
       for (int x = 0; x < {{NUMBER_OF_DOF}}; x++) {
         // Matrix-Vector Products
         for (int t = 0; t < {{NUMBER_OF_DOF}}; t++) {
-          #ifdef SharedOMP
+          #ifdef WITH_OPENMP
           #pragma omp simd aligned(lQhi,lQi:{{ALIGNMENT}})
           #endif
           for (int n = 0; n < {{NUMBER_OF_DATA_PADDED}}; n++) {
@@ -151,14 +152,14 @@ int {{FULL_QUALIFIED_NAMESPACE}}::fusedSpaceTimePredictorVolumeIntegral(
               * lQi[(((t * {{NUMBER_OF_DOF_3D}} + z) * {{NUMBER_OF_DOF}} + y) * {{NUMBER_OF_DOF}} + x) * {{NUMBER_OF_DATA_PADDED}} + n];
           }
 {% if USE_FLUX %}
-          #ifdef SharedOMP
+          #ifdef WITH_OPENMP
           #pragma omp simd aligned(lFhi,lFi:{{ALIGNMENT}})
           #endif
           for (int n = 0; n<{{NUMBER_OF_UNKNOWNS_PADDED}}; n++) {
             lFhi[((z * {{NUMBER_OF_DOF}} + y) * {{NUMBER_OF_DOF}} + x) * {{NUMBER_OF_UNKNOWNS_PADDED}} + n + {{0*NUMBER_OF_UNKNOWNS_PADDED*(NUMBER_OF_DOF**DIMENSIONS)}}] += Quadrature<pCompType>::weights1[t]
               * lFi[(((t * {{NUMBER_OF_DOF_3D}} + z) * {{NUMBER_OF_DOF}} + y) * {{NUMBER_OF_DOF}} + x) * {{NUMBER_OF_UNKNOWNS_PADDED}} + n + {{0*(NUMBER_OF_DOF**DIMENSIONS)*NUMBER_OF_DOF*NUMBER_OF_UNKNOWNS_PADDED}}];
           }
-          #ifdef SharedOMP
+          #ifdef WITH_OPENMP
           #pragma omp simd aligned(lFhi,lFi:{{ALIGNMENT}})
           #endif
           for (int n = 0; n<{{NUMBER_OF_UNKNOWNS_PADDED}}; n++) {
@@ -166,7 +167,7 @@ int {{FULL_QUALIFIED_NAMESPACE}}::fusedSpaceTimePredictorVolumeIntegral(
               * lFi[(((t * {{NUMBER_OF_DOF_3D}} + z) * {{NUMBER_OF_DOF}} + y) * {{NUMBER_OF_DOF}} + x) * {{NUMBER_OF_UNKNOWNS_PADDED}} + n + {{1*(NUMBER_OF_DOF**DIMENSIONS)*NUMBER_OF_DOF*NUMBER_OF_UNKNOWNS_PADDED}}];
           }
 {% if DIMENSIONS==3%}
-          #ifdef SharedOMP
+          #ifdef WITH_OPENMP
           #pragma omp simd aligned(lFhi,lFi:{{ALIGNMENT}})
           #endif
           for (int n = 0; n < {{NUMBER_OF_UNKNOWNS_PADDED}}; n++) {
@@ -176,7 +177,7 @@ int {{FULL_QUALIFIED_NAMESPACE}}::fusedSpaceTimePredictorVolumeIntegral(
 {% endif %}
 {% endif %}{# USE_FLUX #}
 {% if USE_NCP or USE_SOURCE %}
-          #ifdef SharedOMP
+          #ifdef WITH_OPENMP
           #pragma omp simd aligned(lShi,lSi:{{ALIGNMENT}})
           #endif
           for (int n = 0; n < {{NUMBER_OF_UNKNOWNS_PADDED}}; n++) {
@@ -192,7 +193,7 @@ int {{FULL_QUALIFIED_NAMESPACE}}::fusedSpaceTimePredictorVolumeIntegral(
   //**************************
   //****** Extrapolator ******
   //**************************
-  for (int i = 0; i < 2 *Dimensions; i++) {
+  for (int i = 0; i < 2 *DIMENSIONS; i++) {
     std::memset(lQhbnd[i], 0, {{NUMBER_OF_DATA*NUMBER_OF_DOF*NUMBER_OF_DOF_3D}} * sizeof(pStoreType));
     std::memset(lFhbnd[i], 0, {{NUMBER_OF_UNKNOWNS*NUMBER_OF_DOF*NUMBER_OF_DOF_3D}} * sizeof(pStoreType));
   }
@@ -201,22 +202,22 @@ int {{FULL_QUALIFIED_NAMESPACE}}::fusedSpaceTimePredictorVolumeIntegral(
   for (int yz = 0; yz < {{NUMBER_OF_DOF*NUMBER_OF_DOF_3D}}; yz++) {
     // Matrix-Vector Products
     for (int x = 0; x < {{NUMBER_OF_DOF}}; x++) {
-      #ifdef SharedOMP
+      #ifdef WITH_OPENMP
       #pragma omp simd aligned(lQhbnd,lQhi:{{ALIGNMENT}})
       #endif
       for (int n = 0; n < {{NUMBER_OF_DATA}}; n++) {
         lQhbnd[0][n + {{NUMBER_OF_DATA}} * yz] += lQhi[n + {{NUMBER_OF_DATA_PADDED}} * (x + {{NUMBER_OF_DOF}} * yz)] * DGMatrices<pCompType>::FLCoeff[x];
-        lQhbnd[Dimensions][n + {{NUMBER_OF_DATA}} * yz] += lQhi[n + {{NUMBER_OF_DATA_PADDED}} * (x + {{NUMBER_OF_DOF}} * yz)] * DGMatrices<pCompType>::FRCoeff[x];
+        lQhbnd[DIMENSIONS][n + {{NUMBER_OF_DATA}} * yz] += lQhi[n + {{NUMBER_OF_DATA_PADDED}} * (x + {{NUMBER_OF_DOF}} * yz)] * DGMatrices<pCompType>::FRCoeff[x];
 {% if USE_FLUX %}
 {% if NUMBER_OF_DATA != NUMBER_OF_UNKNOWNS %}
       }
-      #ifdef SharedOMP
+      #ifdef WITH_OPENMP
       #pragma omp simd aligned(lFhbnd,lFhi:{{ALIGNMENT}})
       #endif
       for (int n = 0; n < {{NUMBER_OF_UNKNOWNS}}; n++) {
 {% endif %}
         lFhbnd[0][n + {{NUMBER_OF_UNKNOWNS}} * yz] += lFhi[n + {{NUMBER_OF_UNKNOWNS_PADDED}} * (x + {{NUMBER_OF_DOF}} * yz)] * DGMatrices<pCompType>::FLCoeff[x];
-        lFhbnd[Dimensions][n + {{NUMBER_OF_UNKNOWNS}} * yz] += lFhi[n + {{NUMBER_OF_UNKNOWNS_PADDED}} * (x + {{NUMBER_OF_DOF}} * yz)] * DGMatrices<pCompType>::FRCoeff[x];
+        lFhbnd[DIMENSIONS][n + {{NUMBER_OF_UNKNOWNS}} * yz] += lFhi[n + {{NUMBER_OF_UNKNOWNS_PADDED}} * (x + {{NUMBER_OF_DOF}} * yz)] * DGMatrices<pCompType>::FRCoeff[x];
 {% endif %}{# USE_FLUX #}
       }
     }
@@ -233,22 +234,22 @@ int {{FULL_QUALIFIED_NAMESPACE}}::fusedSpaceTimePredictorVolumeIntegral(
       const int z = 0;
       const int x = xz;
 {% endif %}
-      #ifdef SharedOMP
+      #ifdef WITH_OPENMP
       #pragma omp simd aligned(lQhbnd,lQhi:{{ALIGNMENT}})
       #endif
       for (int n = 0; n < {{NUMBER_OF_DATA}}; n++) {
         lQhbnd[1][n + {{NUMBER_OF_DATA}} * xz] += lQhi[n + {{NUMBER_OF_DATA_PADDED}} * (x + {{NUMBER_OF_DOF}} * (y + {{NUMBER_OF_DOF_3D}} * z))] * DGMatrices<pCompType>::FLCoeff[y];
-        lQhbnd[1 + Dimensions][n + {{NUMBER_OF_DATA}} * xz] += lQhi[n + {{NUMBER_OF_DATA_PADDED}} * (x + {{NUMBER_OF_DOF}} * (y + {{NUMBER_OF_DOF_3D}} * z))] * DGMatrices<pCompType>::FRCoeff[y];
+        lQhbnd[1 + DIMENSIONS][n + {{NUMBER_OF_DATA}} * xz] += lQhi[n + {{NUMBER_OF_DATA_PADDED}} * (x + {{NUMBER_OF_DOF}} * (y + {{NUMBER_OF_DOF_3D}} * z))] * DGMatrices<pCompType>::FRCoeff[y];
 {% if USE_FLUX %}
 {% if NUMBER_OF_DATA != NUMBER_OF_UNKNOWNS %}
       }
-      #ifdef SharedOMP
+      #ifdef WITH_OPENMP
       #pragma omp simd aligned(lFhbnd,lFhi:{{ALIGNMENT}})
       #endif
       for (int n = 0; n < {{NUMBER_OF_UNKNOWNS}}; n++) {
 {% endif %}
         lFhbnd[1][n + {{NUMBER_OF_UNKNOWNS}} * xz] += lFhi[n + {{NUMBER_OF_UNKNOWNS_PADDED}} * (y + {{NUMBER_OF_DOF}} * xz) + {{1*NUMBER_OF_UNKNOWNS_PADDED*(NUMBER_OF_DOF**DIMENSIONS)}}] * DGMatrices<pCompType>::FLCoeff[y];
-        lFhbnd[1 + Dimensions][n + {{NUMBER_OF_UNKNOWNS}} * xz] += lFhi[n + {{NUMBER_OF_UNKNOWNS_PADDED}} * (y + {{NUMBER_OF_DOF}} * xz) + {{1*NUMBER_OF_UNKNOWNS_PADDED*(NUMBER_OF_DOF**DIMENSIONS)}}] * DGMatrices<pCompType>::FRCoeff[y];
+        lFhbnd[1 + DIMENSIONS][n + {{NUMBER_OF_UNKNOWNS}} * xz] += lFhi[n + {{NUMBER_OF_UNKNOWNS_PADDED}} * (y + {{NUMBER_OF_DOF}} * xz) + {{1*NUMBER_OF_UNKNOWNS_PADDED*(NUMBER_OF_DOF**DIMENSIONS)}}] * DGMatrices<pCompType>::FRCoeff[y];
 {% endif %}{# USE_FLUX #}
       }
     }
@@ -259,22 +260,22 @@ int {{FULL_QUALIFIED_NAMESPACE}}::fusedSpaceTimePredictorVolumeIntegral(
   for (int xy = 0; xy < {{NUMBER_OF_DOF*NUMBER_OF_DOF}}; xy++) {
     // Matrix-Vector Products
     for (int z = 0; z < {{NUMBER_OF_DOF}}; z++) {
-      #ifdef SharedOMP
+      #ifdef WITH_OPENMP
       #pragma omp simd aligned(lQhbnd,lQhi:{{ALIGNMENT}})
       #endif
       for (int n = 0; n < {{NUMBER_OF_DATA}}; n++) {
         lQhbnd[2][n + {{NUMBER_OF_DATA}} * xy] += lQhi[n + {{NUMBER_OF_DATA_PADDED}} * (xy + {{NUMBER_OF_DOF*NUMBER_OF_DOF}} * z)] * DGMatrices<pCompType>::FLCoeff[z];
-        lQhbnd[2 + Dimensions][n + {{NUMBER_OF_DATA}} * xy] += lQhi[n + {{NUMBER_OF_DATA_PADDED}} * (xy + {{NUMBER_OF_DOF*NUMBER_OF_DOF}} * z)] * DGMatrices<pCompType>::FRCoeff[z];
+        lQhbnd[2 + DIMENSIONS][n + {{NUMBER_OF_DATA}} * xy] += lQhi[n + {{NUMBER_OF_DATA_PADDED}} * (xy + {{NUMBER_OF_DOF*NUMBER_OF_DOF}} * z)] * DGMatrices<pCompType>::FRCoeff[z];
 {% if USE_FLUX %}
 {% if NUMBER_OF_DATA != NUMBER_OF_UNKNOWNS %}
       }
-      #ifdef SharedOMP
+      #ifdef WITH_OPENMP
       #pragma omp simd aligned(lFhbnd,lFhi:{{ALIGNMENT}})
       #endif
       for (int n = 0; n < {{NUMBER_OF_UNKNOWNS}}; n++) {
 {% endif %}
         lFhbnd[2][n + {{NUMBER_OF_UNKNOWNS}} * xy] += lFhi[n + {{NUMBER_OF_UNKNOWNS_PADDED}} * (z + {{NUMBER_OF_DOF}} * xy) + {{2*NUMBER_OF_UNKNOWNS_PADDED*(NUMBER_OF_DOF**DIMENSIONS)}}] * DGMatrices<pCompType>::FLCoeff[z];
-        lFhbnd[2 + Dimensions][n + {{NUMBER_OF_UNKNOWNS}} * xy] += lFhi[n + {{NUMBER_OF_UNKNOWNS_PADDED}} * (z + {{NUMBER_OF_DOF}} * xy) + {{2*NUMBER_OF_UNKNOWNS_PADDED*(NUMBER_OF_DOF**DIMENSIONS)}}] * DGMatrices<pCompType>::FRCoeff[z];
+        lFhbnd[2 + DIMENSIONS][n + {{NUMBER_OF_UNKNOWNS}} * xy] += lFhi[n + {{NUMBER_OF_UNKNOWNS_PADDED}} * (z + {{NUMBER_OF_DOF}} * xy) + {{2*NUMBER_OF_UNKNOWNS_PADDED*(NUMBER_OF_DOF**DIMENSIONS)}}] * DGMatrices<pCompType>::FRCoeff[z];
 {% endif %}{# USE_FLUX #}
       }
     }
@@ -284,7 +285,7 @@ int {{FULL_QUALIFIED_NAMESPACE}}::fusedSpaceTimePredictorVolumeIntegral(
   //*****************************
   //****** Volume Integral ******
   //*****************************
-  // [nk] We start accumulate volume terms of the corrector here as soon as the predictor is computed
+  // We start accumulate volume terms of the corrector here as soon as the predictor is computed.
   // Here we use that Kxi already consists 1D spatial weights. Two other spatial weights have the same
   // indexing, therefore they cancel out.
   pCompType coeffVolume[{{NUMBER_OF_DOF_PADDED*NUMBER_OF_DOF}}] __attribute__((aligned({{ALIGNMENT}})));
@@ -322,7 +323,7 @@ int {{FULL_QUALIFIED_NAMESPACE}}::fusedSpaceTimePredictorVolumeIntegral(
 
 {% if USE_NCP or USE_SOURCE %}
   for (int xyz = 0; xyz < {{NUMBER_OF_DOF**DIMENSIONS}}; xyz++) {
-    #ifdef SharedOMP
+    #ifdef WITH_OPENMP
     #pragma omp simd aligned(luh,lShi:{{ALIGNMENT}})
     #endif
     for (int n = 0; n < {{NUMBER_OF_UNKNOWNS_PADDED}}; n++) {
@@ -331,6 +332,8 @@ int {{FULL_QUALIFIED_NAMESPACE}}::fusedSpaceTimePredictorVolumeIntegral(
   }
 {% endif %}
 
+  //tarch::accelerator::MemoryManager::getInstance().free(memory, tarch::accelerator::Device::DefaultDevice);
+
   // Return number of Picard iterations, std::min to avoid doing a +1 if the loop has not been exited early.
   return std::min(numberOfPicardIterations + 1, {{2*NUMBER_OF_DOF+1}});
 }
@@ -338,11 +341,11 @@ int {{FULL_QUALIFIED_NAMESPACE}}::fusedSpaceTimePredictorVolumeIntegral(
 {% for PRECISION_NUM in range(0,PREDICTOR_COMPUTATION_PRECISIONS|length) %}
 template int {{FULL_QUALIFIED_NAMESPACE}}::fusedSpaceTimePredictorVolumeIntegral<{{SOLUTION_STORAGE_PRECISION}}, {{PREDICTOR_COMPUTATION_PRECISIONS[PRECISION_NUM]}}, {{CORRECTOR_COMPUTATION_PRECISION}}>(
   {{FULL_QUALIFIED_SOLVER_NAME}}&                     solver,
-  {{CORRECTOR_COMPUTATION_PRECISION}}* const NOALIAS  lQhbnd[TwoTimesD],
-  {{CORRECTOR_COMPUTATION_PRECISION}}* const NOALIAS  lFhbnd[TwoTimesD],
+  {{CORRECTOR_COMPUTATION_PRECISION}}* const NOALIAS  lQhbnd[TWO_TIMES_D],
+  {{CORRECTOR_COMPUTATION_PRECISION}}* const NOALIAS  lFhbnd[TWO_TIMES_D],
   {{SOLUTION_STORAGE_PRECISION}}* const NOALIAS       luh,
-  const tarch::la::Vector<Dimensions, double>&        cellCentre,
-  const tarch::la::Vector<Dimensions, double>&        cellSize,
+  const tarch::la::Vector<DIMENSIONS, double>&        cellCentre,
+  const tarch::la::Vector<DIMENSIONS, double>&        cellSize,
   const double                                        timeStamp,
   const double                                        timeStepSize
 );
@@ -358,27 +361,27 @@ pCompType {{FULL_QUALIFIED_NAMESPACE}}::picardIteration(
   pCompType* NOALIAS                                gradQ,
   pCompType* NOALIAS                                new_lQi_slice,
   const cStoreType* const NOALIAS                   luh,
-  const tarch::la::Vector<Dimensions, double>&      cellCentre,
-  const tarch::la::Vector<Dimensions, double>&      cellSize,
+  const tarch::la::Vector<DIMENSIONS, double>&      cellCentre,
+  const tarch::la::Vector<DIMENSIONS, double>&      cellSize,
   const double                                      timeStamp,
   const double                                      timeStepSize
 ) {
   const pCompType* Kxi    = DGMatrices<pCompType>::Kxi;
   const pCompType* iK1_T  = DGMatrices<pCompType>::iK1_T;
 
-  const double invDx[Dimensions] = {1.0 / cellSize[0], 1.0 / cellSize[1]
+  const double invDx[DIMENSIONS] = {1.0 / cellSize[0], 1.0 / cellSize[1]
     {% if DIMENSIONS == 3 %}
       , 1.0 / cellSize[2]
     {% endif %}
   };
 
-  const double dtByDx[Dimensions] = {timeStepSize * invDx[0], timeStepSize * invDx[1]
+  const double dtByDx[DIMENSIONS] = {timeStepSize * invDx[0], timeStepSize * invDx[1]
     {% if DIMENSIONS == 3 %}
       , timeStepSize * invDx[2]
     {% endif %}
   };
 
-  for (int t = 0; t < {{NUMBER_OF_DOF}}; t++) {  // Time DOFs
+  for (int t = 0; t < {{NUMBER_OF_DOF}}; t++) { // Time DOFs
 {% if USE_NCP %}
     std::memset(gradQ, 0, {{(NUMBER_OF_DOF**DIMENSIONS)*NUMBER_OF_UNKNOWNS_PADDED*DIMENSIONS}} * sizeof(pCompType));
 
@@ -424,20 +427,20 @@ pCompType {{FULL_QUALIFIED_NAMESPACE}}::picardIteration(
       F[0] = &lFi[(t * {{NUMBER_OF_DOF**DIMENSIONS}} + xyz) * {{NUMBER_OF_UNKNOWNS_PADDED}}];
       F[1] = &lFi[(t * {{NUMBER_OF_DOF**DIMENSIONS}} + xyz) * {{NUMBER_OF_UNKNOWNS_PADDED}} + {{1*(NUMBER_OF_DOF**DIMENSIONS)*NUMBER_OF_DOF*NUMBER_OF_UNKNOWNS_PADDED}}];
 
-      // [nk] Convert an xyz index into a {indexX, indexY} structure.
+      // Convert an xyz index into a {indexX, indexY} structure.
       // Note: In general, the flattened index is constructed from outer to inner dimensions in the following order: time -> z -> y -> x -> variables.
-      const tarch::la::Vector<Dimensions, int> index = {xyz % {{NUMBER_OF_DOF}}, xyz / {{NUMBER_OF_DOF}} };
+      const tarch::la::Vector<DIMENSIONS, int> index = {xyz % {{NUMBER_OF_DOF}}, xyz / {{NUMBER_OF_DOF}} };
 {% endif %}
 {% if DIMENSIONS==3 %}
       F[0] = &lFi[(t * {{NUMBER_OF_DOF**DIMENSIONS}} + xyz) * {{NUMBER_OF_UNKNOWNS_PADDED}}];
       F[1] = &lFi[(t * {{NUMBER_OF_DOF**DIMENSIONS}} + xyz) * {{NUMBER_OF_UNKNOWNS_PADDED}} + {{1*(NUMBER_OF_DOF**DIMENSIONS)*NUMBER_OF_DOF*NUMBER_OF_UNKNOWNS_PADDED}}];
       F[2] = &lFi[(t * {{NUMBER_OF_DOF**DIMENSIONS}} + xyz) * {{NUMBER_OF_UNKNOWNS_PADDED}} + {{2*(NUMBER_OF_DOF**DIMENSIONS)*NUMBER_OF_DOF*NUMBER_OF_UNKNOWNS_PADDED}}];
-      // [nk] Convert an xyz index into a {indexX, indexY, indexZ} structure.
+      // Convert an xyz index into a {indexX, indexY, indexZ} structure.
       // Note: In general, the flattened index is constructed from outer to inner dimensions in the following order: time -> z -> y -> x -> variables.
-      const tarch::la::Vector<Dimensions, int> index = {xyz % {{NUMBER_OF_DOF}}, (xyz % {{NUMBER_OF_DOF**(DIMENSIONS - 1)}}) / {{NUMBER_OF_DOF}} xyz / {{NUMBER_OF_DOF ** DIMENSIONS}}};
+      const tarch::la::Vector<DIMENSIONS, int> index = {xyz % {{NUMBER_OF_DOF}}, (xyz % {{NUMBER_OF_DOF**(DIMENSIONS - 1)}}) / {{NUMBER_OF_DOF}} xyz / {{NUMBER_OF_DOF ** DIMENSIONS}}};
 {% endif %}
 
-      // [nk] Calculate the exact time-node position for the flux calculation.
+      // Calculate the exact time-node position for the flux calculation.
       // -- Time positions are calculated as: t = tk + dt * tau
       //    - t (timePosition)        : Time node in the global system.
       //    - t_{k}                   : Current timestamp.
@@ -445,19 +448,19 @@ pCompType {{FULL_QUALIFIED_NAMESPACE}}::picardIteration(
       //    - tau                     : Time node in the reference cell (normalized to [0, 1]).
       const double timePosition = timeStamp + Quadrature<pCompType>::nodes[t] * timeStepSize;
 
-      // [nk] Calculate the exact space-node position for the flux calculation.
+      // Calculate the exact space-node position for the flux calculation.
       // -- Space positions are calculated as: x = xc + dx * (r - 0.5)
       //    - x (nodePosition) : Node coordinates in the global coordinate system.
       //    - r                : Node coordinates in the reference cell (normalized to [0, 1]^dimensions).
       //    - dx               : Spatial step size.
       //    - xc               : Cell center coordinates in the global coordinate system.
       //    - rc = 0.5         : Cell center coordinates in the reference cell.
-      tarch::la::Vector<Dimensions, double> nodePosition = ::exahype2::dg::getQuadraturePoint(cellCentre, cellSize, index, {{NUMBER_OF_DOF - 1}}, Quadrature<pCompType>::nodes);
+      tarch::la::Vector<DIMENSIONS, double> nodePosition = ::exahype2::dg::getQuadraturePoint(cellCentre, cellSize, index, {{NUMBER_OF_DOF - 1}}, Quadrature<pCompType>::nodes);
 
-      // [nk] Measure the flux contribution to the local cell time evaluation.
+      // Measure the flux contribution to the local cell time evaluation.
       // Note: No connections with neighboring cells are considered during this step (e.g., no Riemann solver is used).
       //       The numerical fluxes from neighbors (penalty) are considered during the correction stage.
-      for (int d = 0; d < Dimensions; d++) {
+      for (int d = 0; d < DIMENSIONS; d++) {
 {% if STATELESS_FLUX %}
         {{FULL_QUALIFIED_SOLVER_NAME}}::flux(
 {% else %}
@@ -476,11 +479,11 @@ pCompType {{FULL_QUALIFIED_NAMESPACE}}::picardIteration(
 {% endif %}{# USE_FLUX #}
 
     // Compute the contribution of the initial condition (uh) to the right-hand side (rhs).
-    // [nk] ADER-DG allows discontinuities in time as well. Time evaluation ranges from 0 to infinity.
+    // ADER-DG allows discontinuities in time as well. Time evaluation ranges from 0 to infinity.
     // Following the upwinding principle, the "upstream" value of the corrector (luh) from the previous time step is used.
     for (int xyz = 0; xyz < {{NUMBER_OF_DOF**DIMENSIONS}}; xyz++) {
       const pCompType weight = Quadrature<pCompType>::weights3[xyz] * DGMatrices<pCompType>::FLCoeff[t];
-      #ifdef SharedOMP
+      #ifdef WITH_OPENMP
       #pragma omp simd aligned(rhs,luh:{{ALIGNMENT}})
       #endif
       for (int n = 0; n < {{NUMBER_OF_UNKNOWNS}}; n++) {
@@ -490,7 +493,7 @@ pCompType {{FULL_QUALIFIED_NAMESPACE}}::picardIteration(
 
 {% if USE_FLUX %}
     // Compute the "derivatives" (contributions of the stiffness matrix).
-    // [nk] Note: Kx_i here is not the pure stiffness matrix K itself but a Kronecker product of 1D weights (weights1) with it.
+    // Note: Kx_i here is not the pure stiffness matrix K itself but a Kronecker product of 1D weights (weights1) with it.
     // Therefore, weights3 is not a 3D spatial weight but a combination (Kronecker product) of 1D time weights and 2D spatial weights.
 
     // x-direction (independent from the y- and z-derivatives)
@@ -542,13 +545,13 @@ pCompType {{FULL_QUALIFIED_NAMESPACE}}::picardIteration(
       // Calculate the exact space and time nodes' positions for the source and NCP calculation.
 {% if USE_NCP or USE_SOURCE or USE_DIFFUSIVE_SOURCE %}
 {% if DIMENSIONS==2 %}
-      const tarch::la::Vector<Dimensions, int> index = {xyz % {{NUMBER_OF_DOF}}, xyz / {{NUMBER_OF_DOF}} };
+      const tarch::la::Vector<DIMENSIONS, int> index = {xyz % {{NUMBER_OF_DOF}}, xyz / {{NUMBER_OF_DOF}} };
 {% endif %}
 {% if DIMENSIONS==3 %}
-      const tarch::la::Vector<Dimensions, int> index = {xyz % {{NUMBER_OF_DOF}}, (xyz % {{NUMBER_OF_DOF**(DIMENSIONS - 1)}}) / {{NUMBER_OF_DOF}} xyz / {{NUMBER_OF_DOF ** DIMENSIONS}}};
+      const tarch::la::Vector<DIMENSIONS, int> index = {xyz % {{NUMBER_OF_DOF}}, (xyz % {{NUMBER_OF_DOF**(DIMENSIONS - 1)}}) / {{NUMBER_OF_DOF}} xyz / {{NUMBER_OF_DOF ** DIMENSIONS}}};
 {% endif %}
       const double timePosition = timeStamp + Quadrature<pCompType>::nodes[t] * timeStepSize;
-      tarch::la::Vector<Dimensions, double> nodePosition = ::exahype2::dg::getQuadraturePoint(cellCentre, cellSize, index, {{NUMBER_OF_DOF - 1}}, Quadrature<pCompType>::nodes);
+      tarch::la::Vector<DIMENSIONS, double> nodePosition = ::exahype2::dg::getQuadraturePoint(cellCentre, cellSize, index, {{NUMBER_OF_DOF - 1}}, Quadrature<pCompType>::nodes);
 {% endif %}
 
 {% if USE_NCP %}
@@ -591,7 +594,7 @@ pCompType {{FULL_QUALIFIED_NAMESPACE}}::picardIteration(
 {% endif %}
 
 {% if USE_NCP %}
-      for (int d = 0; d < Dimensions; d++) {
+      for (int d = 0; d < DIMENSIONS; d++) {
         // NCP are computed at nodes positions during the prediction stage, since only local evaluation should be considered.
 {% if STATELESS_NCP %}
         {{FULL_QUALIFIED_SOLVER_NAME}}::nonconservativeProduct(
@@ -608,7 +611,7 @@ pCompType {{FULL_QUALIFIED_NAMESPACE}}::picardIteration(
           tmpNCP
         );
 
-        #ifdef SharedOMP
+        #ifdef WITH_OPENMP
         #pragma omp simd aligned(lSi,tmpNCP:{{ALIGNMENT}})
         #endif
         for(int n = 0; n < {{NUMBER_OF_UNKNOWNS_PADDED}}; n++) {
@@ -620,7 +623,7 @@ pCompType {{FULL_QUALIFIED_NAMESPACE}}::picardIteration(
 
       // Update rhs
       const pCompType updateSize = Quadrature<pCompType>::weights1[t] * Quadrature<pCompType>::weights3[xyz] * timeStepSize;
-      #ifdef SharedOMP
+      #ifdef WITH_OPENMP
       #pragma omp simd aligned(rhs,lSi:{{ALIGNMENT}})
       #endif
       for (int n = 0; n < {{NUMBER_OF_UNKNOWNS_PADDED}}; n++) {
@@ -661,8 +664,8 @@ template {{PREDICTOR_COMPUTATION_PRECISIONS[PRECISION_NUM]}} {{FULL_QUALIFIED_NA
   {{PREDICTOR_COMPUTATION_PRECISIONS[PRECISION_NUM]}}* NOALIAS  gradQ,
   {{PREDICTOR_COMPUTATION_PRECISIONS[PRECISION_NUM]}}* NOALIAS  new_lQi_slice,
   const {{SOLUTION_STORAGE_PRECISION}}* const NOALIAS           luh,
-  const tarch::la::Vector<Dimensions, double>&                  cellCentre,
-  const tarch::la::Vector<Dimensions, double>&                  cellSize,
+  const tarch::la::Vector<DIMENSIONS, double>&                  cellCentre,
+  const tarch::la::Vector<DIMENSIONS, double>&                  cellSize,
   const double                                                  timeStamp,
   const double                                                  timeStepSize
 );

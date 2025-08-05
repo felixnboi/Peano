@@ -7,13 +7,13 @@
 #include <limits.h>
 #include <iostream>
 
-#if defined(CompilerHasProcStat)
+#if defined(COMPILER_HAS_PROC_STAT)
 #include <unistd.h>
 #endif
 
 #include <cstdlib>
 #include <cstring>
-#if defined(CompilerHasSysinfo) // for Linux OS
+#if defined(COMPILER_HAS_SYSINFO) // for Linux OS
 #include <sys/sysinfo.h>
 #else // for Mac OS support
 #include <sys/sysctl.h>
@@ -43,7 +43,7 @@ int tarch::convertMemorySize(long long value, MemoryUsageFormat format) {
     {
       long long usageMB ((value + (MegaByte / 2)) / MegaByte);
       if (usageMB > std::numeric_limits<int>::max()) {
-        logError("convertMemorySize()", "cannot cast result to return value: " << usageMB);
+        logError("convertMemorySize()", "Cannot cast result to return value: " << usageMB);
       }
       result = static_cast<int>(usageMB);
       break;
@@ -52,7 +52,7 @@ int tarch::convertMemorySize(long long value, MemoryUsageFormat format) {
     {
       long long usageGB ((value + (GigaByte / 2)) / GigaByte);
       if (usageGB > std::numeric_limits<int>::max()) {
-        logError("convertMemorySize()", "cannot cast result to return value: " << usageGB);
+        logError("convertMemorySize()", "Cannot cast result to return value: " << usageGB);
       }
       result = static_cast<int>(usageGB);
       break;
@@ -61,7 +61,7 @@ int tarch::convertMemorySize(long long value, MemoryUsageFormat format) {
   return result;
 }
 
-#if defined(CompilerHasSysinfo)
+#if defined(COMPILER_HAS_SYSINFO)
 
 int tarch::getTotalMemory(MemoryUsageFormat format) {
   struct sysinfo info;
@@ -77,7 +77,7 @@ int tarch::getFreeMemory(MemoryUsageFormat format) {
   return convertMemorySize(info.freeram, format);
 }
 
-#else // defined(CompilerHasSysinfo)
+#else // defined(COMPILER_HAS_SYSINFO)
 
 int tarch::getTotalMemory(MemoryUsageFormat format) {
   int mib[] = { CTL_HW, HW_MEMSIZE };
@@ -100,12 +100,12 @@ int tarch::getFreeMemory(MemoryUsageFormat format) {
   }
 }
 
-#endif // defined(CompilerHasSysinfo)
+#endif // defined(COMPILER_HAS_SYSINFO)
 
 int tarch::getMemoryUsage(MemoryUsageFormat format) {
   static tarch::logging::Log _log("tarch");
 
-#if defined(CompilerHasProcStat)
+#if defined(COMPILER_HAS_PROC_STAT)
   char   work[4096];
   FILE*  f    = NULL;
   char*  pCh  = NULL;
@@ -116,11 +116,11 @@ int tarch::getMemoryUsage(MemoryUsageFormat format) {
   f = fopen(work, "r");
 
   if (f == NULL) {
-    logError("getMemoryUsage()", "can't open file " << work);
+    logError("getMemoryUsage()", "Can't open file " << work);
     return(0);
   }
   if (fgets(work, sizeof(work), f) == NULL) {
-    logError("getMemoryUsage","error while reading from file");
+    logError("getMemoryUsage","Error while reading from file");
   }
   fclose(f);
   strtok(work, " ");

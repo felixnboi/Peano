@@ -11,14 +11,14 @@ foreach(mode IN LISTS PEANO_BUILD_TYPES)
   string(TOLOWER ${mode} mode_lower)
   string(TOUPPER ${mode} mode_upper)
 
-  foreach(dimension IN LISTS PEANO_DIMENSIONS)
-    add_library(ToolboxBlockStructured${dimension}d_${mode_lower} STATIC)
-    target_sources(ToolboxBlockStructured${dimension}d_${mode_lower} PRIVATE ${SOURCES} ${HEADERS})
-    target_link_libraries(ToolboxBlockStructured${dimension}d_${mode_lower} PRIVATE PeanoOptions Peano4Core${dimension}d_${mode_lower})
-    target_compile_definitions(ToolboxBlockStructured${dimension}d_${mode_lower} PUBLIC ${PEANO_${mode_upper}_DEFINITIONS} Dimensions=${dimension})
-    target_compile_options(ToolboxBlockStructured${dimension}d_${mode_lower} PUBLIC $<$<COMPILE_LANGUAGE:CXX>:${PEANO_CXX_FLAGS_${mode_upper}}>)
+  foreach(dimensions IN LISTS PEANO_DIMENSIONS)
+    add_library(ToolboxBlockStructured${mode}${dimensions}d STATIC)
+    target_sources(ToolboxBlockStructured${mode}${dimensions}d PRIVATE ${SOURCES} ${HEADERS})
+    target_link_libraries(ToolboxBlockStructured${mode}${dimensions}d PRIVATE PeanoOptions Peano4${mode}${dimensions}d)
+    target_compile_definitions(ToolboxBlockStructured${mode}${dimensions}d PUBLIC ${PEANO_${mode_upper}_DEFINITIONS} DIMENSIONS=${dimensions})
+    target_compile_options(ToolboxBlockStructured${mode}${dimensions}d PUBLIC $<$<COMPILE_LANGUAGE:CXX>:${PEANO_CXX_FLAGS_${mode_upper}}>)
 
-    install(TARGETS ToolboxBlockStructured${dimension}d_${mode_lower}
+    install(TARGETS ToolboxBlockStructured${mode}${dimensions}d
       EXPORT                      ${PROJECT_NAME}Targets
       RUNTIME DESTINATION         ${CMAKE_INSTALL_BINDIR}
               COMPONENT           ${PROJECT_NAME}_Runtime

@@ -13,24 +13,24 @@ exahype2::fv::tests::CopyPatchTest::CopyPatchTest():
 void exahype2::fv::tests::CopyPatchTest::run() { testMethod(testCopyPatch); }
 
 void exahype2::fv::tests::CopyPatchTest::testCopyPatch() {
-  constexpr int    NumberOfUnknowns              = 5;
-  constexpr int    NumberOfAuxiliaryVariables    = 2;
+  // constexpr int    NumberOfUnknowns              = 5;
+  // constexpr int    NumberOfAuxiliaryVariables    = 2;
   constexpr int    NumberOfVolumesPerAxisInPatch = 17;
   constexpr int    HaloSize                      = 1;
-  double*          QinWithHalo                   = nullptr;
-  double*          QOutWithoutHalo               = nullptr;
+  // double*          QinWithHalo                   = nullptr;
+  // double*          QOutWithoutHalo               = nullptr;
   std::vector<int> source{}, dest{}, source2{}, dest2{};
 
   dfor(k, NumberOfVolumesPerAxisInPatch) {
-    tarch::la::Vector<Dimensions, int> tmpSource                = k + tarch::la::Vector<Dimensions, int>(HaloSize);
+    tarch::la::Vector<DIMENSIONS, int> tmpSource                = k + tarch::la::Vector<DIMENSIONS, int>(HaloSize);
     int                                tmpSourceSerialised      = peano4::utils::dLinearised(tmpSource, NumberOfVolumesPerAxisInPatch + HaloSize * 2);
     int                                tmpDestinationSerialised = peano4::utils::dLinearised(k, NumberOfVolumesPerAxisInPatch);
     source.push_back(tmpSourceSerialised);
     dest.push_back(tmpDestinationSerialised);
   }
 
-#if Dimensions == 2
-  constexpr int SourceSerialised = NumberOfVolumesPerAxisInPatch + 3 * HaloSize;
+#if DIMENSIONS == 2
+  //constexpr int SourceSerialised = NumberOfVolumesPerAxisInPatch + 3 * HaloSize;
   constexpr int Offset           = NumberOfVolumesPerAxisInPatch;
   for (int y = 0; y < NumberOfVolumesPerAxisInPatch; y++) {
     for (int x = 0; x < NumberOfVolumesPerAxisInPatch; x++) {

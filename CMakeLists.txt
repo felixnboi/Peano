@@ -1,6 +1,6 @@
 # This file is part of the Peano project. For conditions of distribution and
 # use, please see the copyright notice at www.peano-framework.org
-cmake_minimum_required(VERSION 3.21)
+cmake_minimum_required(VERSION 3.27)
 
 set(PEANO_PROJECT_NAME "Peano")
 set(PEANO_PROJECT_DESCRIPTION "Peano is an open source framework for solvers on dynamically adaptive Cartesian meshes")
@@ -81,6 +81,7 @@ endif()
 add_library(PeanoOptions INTERFACE)
 target_compile_features(PeanoOptions INTERFACE cxx_std_${CMAKE_CXX_STANDARD})
 install(TARGETS PeanoOptions EXPORT PeanoTargets)
+include(Filesystem)
 
 if(${CMAKE_CXX_COMPILER_ID} MATCHES "NVHPC|PGI")
   target_compile_options(PeanoOptions INTERFACE
@@ -92,37 +93,33 @@ if(${CMAKE_CXX_COMPILER_ID} MATCHES "NVHPC|PGI")
   )
 else()
   target_compile_options(PeanoOptions INTERFACE
-    -w
     -W
     -Wall
     -Wextra
     -Wpedantic
     -Wno-attributes
+    -Wno-unused-parameter
     -Wnon-virtual-dtor
     -Wreturn-type
     -Wno-system-headers
-    $<$<CONFIG:Debug>:-O0;-ggdb;-fno-elide-constructors>
   )
 endif()
 
 option(WITH_MPI "Build with Message Passing Interface (MPI) support" ON)
-option(WITH_TARGETDART "Build with targetDART support" OFF)
-option(WITH_PETSC "Build with PETSc support" OFF)
-option(WITH_LIBXSMM "Build with LIBXSMM support" OFF)
-option(WITH_VTK "Build with VTK support" OFF)
 option(WITH_HDF5 "Build with HDF5 support" ON)
 option(WITH_NETCDF "Build with NetCDF support" ON)
 option(WITH_EASI "Build with easi support" OFF)
+option(WITH_VTK "Build with VTK support" OFF)
+option(WITH_LIBXSMM "Build with LIBXSMM support" OFF)
+option(WITH_TARGETDART "Build with targetDART support" OFF)
 option(WITH_SCOREP_USER "Build with Score-P user regions instrumentation" OFF)
 
-option(ENABLE_PARTICLES "Enable the particles toolbox" ON)
-option(ENABLE_FINITEELEMENTS "Enable the finite elements toolbox" OFF)
-option(ENABLE_BLOCKSTRUCTURED "Enable the blockstructured toolbox" ON)
-option(ENABLE_LOADBALANCING "Enable the loadbalancing toolbox" ON)
-option(ENABLE_CURVI "Enable the Curvi toolbox" OFF)
-option(ENABLE_EXAHYPE "Enable ExaHyPE 2" ON)
-option(ENABLE_MGHYPE "Enable MGHyPE" OFF)
-option(ENABLE_SWIFT "Enable SWIFT 2" OFF)
+option(ENABLE_TOOLBOX_PARTICLES "Enable the particles toolbox" ON)
+option(ENABLE_TOOLBOX_BLOCKSTRUCTURED "Enable the blockstructured toolbox" ON)
+option(ENABLE_TOOLBOX_LOADBALANCING "Enable the loadbalancing toolbox" ON)
+option(ENABLE_TOOLBOX_CURVI "Enable the Curvi toolbox" ON)
+
+option(ENABLE_EXAHYPE "Enable the ExaHyPE 2 extension" ON)
 
 list(APPEND AVAILABLE_TOOLCHAINS
   "no"
@@ -157,9 +154,6 @@ endif()
 list(APPEND AVAILABLE_MULTITHREADING
   "no"
   "omp"
-  "sycl"
-  #"tbb"
-  #"cpp"
 )
 set(WITH_MULTITHREADING "omp" CACHE STRING "${AVAILABLE_MULTITHREADING}")
 set_property(CACHE WITH_MULTITHREADING PROPERTY STRINGS ${AVAILABLE_MULTITHREADING})
@@ -168,25 +162,8 @@ if(WITH_MULTITHREADING STREQUAL "omp")
   find_package(OpenMP REQUIRED)
   check_include_files(omp.h HAVE_OMP_H)
   target_link_libraries(PeanoOptions INTERFACE OpenMP::OpenMP_CXX)
-  target_compile_definitions(PeanoOptions INTERFACE SharedOMP)
+  target_compile_definitions(PeanoOptions INTERFACE WITH_OPENMP WITH_MULTITHREADING)
   set(ONLY_IF_MULTITHREADING_FIND_DEPENDENCY "find_dependency(OpenMP)")
-elseif(WITH_MULTITHREADING STREQUAL "tbb")
-  find_package(TBB REQUIRED)
-  target_include_directories(PeanoOptions INTERFACE ${TBB_INCLUDE_DIRS})
-  target_compile_definitions(PeanoOptions INTERFACE ${TBB_DEFINITIONS})
-  target_link_libraries(PeanoOptions INTERFACE ${TBB_LIBRARIES})
-  target_compile_definitions(PeanoOptions INTERFACE SharedTBB)
-elseif(WITH_MULTITHREADING STREQUAL "cpp")
-  set(THREADS_PREFER_PTHREAD_FLAG ON)
-  find_package(Threads REQUIRED)
-  target_link_libraries(PeanoOptions INTERFACE Threads::Threads)
-  target_compile_definitions(PeanoOptions INTERFACE SharedCPP)
-  set(ONLY_IF_MULTITHREADING_FIND_DEPENDENCY "find_dependency(Threads::Threads)")
-elseif(WITH_MULTITHREADING STREQUAL "sycl")
-  #check_include_file_cxx(sycl/sycl.hpp HAVE_CL_SYCL_HPP) # Needs -fsycl to find the header. TODO: Add globally
-  target_compile_options(PeanoOptions INTERFACE -fsycl)
-  target_link_options(PeanoOptions INTERFACE -fsycl)
-  target_compile_definitions(PeanoOptions INTERFACE SharedSYCL)
 else()
   set(ONLY_IF_MULTITHREADING_FIND_DEPENDENCY "# Multithreading not used")
 endif()
@@ -233,6 +210,7 @@ endif()
 if(WITH_GPU STREQUAL "omp")
   include(OpenMPTarget)
 elseif(WITH_GPU STREQUAL "sycl")
+  #check_include_file_cxx(sycl/sycl.hpp HAVE_CL_SYCL_HPP) # Needs -fsycl to find the header. TODO: Add globally
   include(SYCL)
 elseif(WITH_GPU STREQUAL "cuda")
   include(CUDA)
@@ -261,50 +239,43 @@ list(APPEND PEANO_BUILD_TYPES
 )
 
 set(PEANO_CXX_FLAGS_RELEASE -O3 CACHE INTERNAL "")
-set(PEANO_RELEASE_DEFINITIONS -DPeanoDebug=0 -DNDEBUG CACHE INTERNAL "")
+set(PEANO_RELEASE_DEFINITIONS -DPEANO_DEBUG=0 -DNDEBUG CACHE INTERNAL "")
 
 set(PEANO_CXX_FLAGS_DEBUG -g -O0 CACHE INTERNAL "")
-set(PEANO_DEBUG_DEFINITIONS -DPeanoDebug=4 CACHE INTERNAL "")
+set(PEANO_DEBUG_DEFINITIONS -DPEANO_DEBUG=4 CACHE INTERNAL "")
 
 set(PEANO_CXX_FLAGS_STATS -O3 CACHE INTERNAL "")
-set(PEANO_STATS_DEFINITIONS -DPeanoDebug=0 -DNDEBUG -DTrackStatistics CACHE INTERNAL "")
+set(PEANO_STATS_DEFINITIONS -DPEANO_DEBUG=0 -DNDEBUG -DTRACK_STATISTICS CACHE INTERNAL "")
 
 set(PEANO_CXX_FLAGS_ASSERTS -g -O3 CACHE INTERNAL "")
-set(PEANO_ASSERTS_DEFINITIONS -DPeanoDebug=2 CACHE INTERNAL "")
+set(PEANO_ASSERTS_DEFINITIONS -DPEANO_DEBUG=2 CACHE INTERNAL "")
 
 set(PEANO_CXX_FLAGS_TRACE -g -O2 CACHE INTERNAL "")
-set(PEANO_TRACE_DEFINITIONS -DPeanoDebug=1 -DNDEBUG CACHE INTERNAL "")
+set(PEANO_TRACE_DEFINITIONS -DPEANO_DEBUG=1 -DNDEBUG CACHE INTERNAL "")
 
 if(WITH_MPI)
   find_package(MPI REQUIRED)
   target_link_libraries(PeanoOptions INTERFACE MPI::MPI_CXX)
-  target_compile_definitions(PeanoOptions INTERFACE Parallel)
+  target_compile_definitions(PeanoOptions INTERFACE WITH_MPI)
   set(ONLY_IF_MPI_FIND_DEPENDENCY "find_dependency(MPI)")
 else()
   set(ONLY_IF_MPI_FIND_DEPENDENCY "# MPI not used")
 endif()
 
-if(WITH_PETSC)
-  find_package(PETSc REQUIRED)
-  target_compile_definitions(PeanoOptions INTERFACE UsePETSc)
-  target_link_libraries(PeanoOptions INTERFACE ${PETSc_LIBRARIES})
-  target_include_directories(PeanoOptions INTERFACE ${PETSc_INCLUDE_DIRS})
-endif()
-
 if(WITH_TARGETDART)
-  target_compile_definitions(PeanoOptions INTERFACE UseTargetDART)
+  target_compile_definitions(PeanoOptions INTERFACE WITH_TARGETDART)
 endif()
 
 if(WITH_LIBXSMM)
   find_package(LIBXSMM REQUIRED)
   target_link_libraries(PeanoOptions INTERFACE LIBXSMM::LIBXSMM)
-  target_compile_definitions(PeanoOptions INTERFACE UseLibXSMM)
+  target_compile_definitions(PeanoOptions INTERFACE WITH_LIBXSMM)
 endif()
 
 if(WITH_VTK)
   find_package(VTK REQUIRED)
   target_link_libraries(PeanoOptions INTERFACE VTK::CommonCore)
-  target_compile_definitions(PeanoOptions INTERFACE UseVTK)
+  target_compile_definitions(PeanoOptions INTERFACE WITH_VTK)
   set(ONLY_IF_VTK_FIND_DEPENDENCY "find_dependency(VTK)")
 else()
   set(ONLY_IF_VTK_FIND_DEPENDENCY "# VTK not used")
@@ -313,7 +284,7 @@ endif()
 if(WITH_HDF5)
   find_package(HDF5 REQUIRED COMPONENTS C CXX)
   target_link_libraries(PeanoOptions INTERFACE HDF5::HDF5)
-  target_compile_definitions(PeanoOptions INTERFACE UseHDF5)
+  target_compile_definitions(PeanoOptions INTERFACE WITH_HDF5)
   set(ONLY_IF_HDF5_FIND_DEPENDENCY "find_dependency(HDF5 COMPONENTS C CXX)")
 else()
   set(ONLY_IF_HDF5_FIND_DEPENDENCY "# HDF5 not used")
@@ -323,56 +294,44 @@ if(WITH_NETCDF)
   find_package(NetCDF REQUIRED)
   target_link_libraries(PeanoOptions INTERFACE ${NETCDF_LIBRARIES})
   target_include_directories(PeanoOptions INTERFACE ${NETCDF_INCLUDES})
-  target_compile_definitions(PeanoOptions INTERFACE UseNetCDF)
+  target_compile_definitions(PeanoOptions INTERFACE WITH_NETCDF)
 endif()
 
 if(WITH_EASI)
   find_package(easi REQUIRED)
   target_link_libraries(PeanoOptions INTERFACE easi::easi)
-  target_compile_definitions(PeanoOptions INTERFACE UseEASI)
+  target_compile_definitions(PeanoOptions INTERFACE WITH_EASI WITH_ASAGI)
   set(ONLY_IF_EASI_FIND_DEPENDENCY "find_dependency(easi)")
 else()
   set(ONLY_IF_EASI_FIND_DEPENDENCY "# easi not used")
 endif()
 
 if(WITH_USM)
-  target_compile_definitions(PeanoOptions INTERFACE UseUSM)
+  target_compile_definitions(PeanoOptions INTERFACE WITH_USM)
 endif()
 
 if(WITH_SCOREP_USER)
-  target_compile_definitions(PeanoOptions INTERFACE UseScorePUser)
+  target_compile_definitions(PeanoOptions INTERFACE WITH_SCOREP_USER)
 endif()
 
-if(ENABLE_LOADBALANCING)
-  target_compile_definitions(PeanoOptions INTERFACE UseToolboxLoadBalancing)
+if(ENABLE_TOOLBOX_LOADBALANCING)
+  target_compile_definitions(PeanoOptions INTERFACE ENABLE_TOOLBOX_LOADBALANCING)
 endif()
 
-if(ENABLE_BLOCKSTRUCTURED)
-  target_compile_definitions(PeanoOptions INTERFACE UseToolboxBlockstructured)
+if(ENABLE_TOOLBOX_BLOCKSTRUCTURED)
+  target_compile_definitions(PeanoOptions INTERFACE ENABLE_TOOLBOX_BLOCKSTRUCTURED)
 endif()
 
-if(ENABLE_PARTICLES)
-  target_compile_definitions(PeanoOptions INTERFACE UseToolboxParticles)
+if(ENABLE_TOOLBOX_PARTICLES)
+  target_compile_definitions(PeanoOptions INTERFACE ENABLE_TOOLBOX_PARTICLES)
 endif()
 
-if(ENABLE_MULTIPRECISION)
-  target_compile_definitions(PeanoOptions INTERFACE UseToolboxMultiprecision)
-endif()
-
-if(ENABLE_FINITEELEMENTS)
-  target_compile_definitions(PeanoOptions INTERFACE UseToolboxFiniteElements)
-endif()
-
-if(ENABLE_CURVI)
-  target_compile_definitions(PeanoOptions INTERFACE UseToolboxCurvi)
+if(ENABLE_TOOLBOX_CURVI)
+  target_compile_definitions(PeanoOptions INTERFACE ENABLE_TOOLBOX_CURVI)
 endif()
 
 if(ENABLE_EXAHYPE)
-  target_compile_definitions(PeanoOptions INTERFACE UseExaHyPE)
-endif()
-
-if(ENABLE_SWIFT)
-  target_compile_definitions(PeanoOptions INTERFACE UseSWIFT)
+  target_compile_definitions(PeanoOptions INTERFACE ENABLE_EXAHYPE)
 endif()
 
 target_include_directories(PeanoOptions INTERFACE

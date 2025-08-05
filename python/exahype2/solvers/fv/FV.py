@@ -12,6 +12,7 @@ import exahype2.solvers.fv.actionsets
 
 from exahype2.solvers import PDETerms
 from exahype2.solvers.Storage import Storage
+from peano4.Logger import log
 
 PrecisionType = {
     "float":  "float",
@@ -305,11 +306,12 @@ class FV(object):
         self._flux_implementation = PDETerms.None_Implementation
         self._ncp_implementation = PDETerms.None_Implementation
         self._eigenvalues_implementation = PDETerms.None_Implementation
-        self._max_eigenvalue_implementation = PDETerms.None_Implementation
+        self._max_eigenvalue_implementation = PDETerms.User_Defined_Implementation
         self._riemann_solver_implementation = PDETerms.None_Implementation
         self._source_term_implementation = PDETerms.None_Implementation
         self._diffusive_source_term_implementation = PDETerms.None_Implementation
         self._adjust_solution_implementation = PDETerms.None_Implementation
+        self._limiter_implementation = PDETerms.None_Implementation
 
         self._use_stateless_initial_conditions = False
         self._use_stateless_boundary_conditions = False
@@ -322,6 +324,7 @@ class FV(object):
         self._use_stateless_source_term = False
         self._use_stateless_diffusive_source_term = False
         self._use_stateless_adjust_solution = False
+        self._use_stateless_limiter = False
 
         self._compute_eigenvalue = True
         self._time_stepping_code_snippets = None
@@ -334,6 +337,8 @@ class FV(object):
         self._finish_time_step_implementation = ""
         self._print_time_step_implementation = ""
         self._constructor_implementation = ""
+        self._start_simulation_implementation = ""
+        self._finish_simulation_implementation = ""
 
         self._interpolation = "piecewise_constant"
         self._restriction = "averaging"
@@ -360,7 +365,7 @@ Name:                   """
 Type:                   """
             + self.__class__.__module__
             + """
-Dimensions:             """
+DIMENSIONS:             """
             + str(self._dimensions)
             + """
 Use enclave tasking:    """
@@ -1042,21 +1047,20 @@ The finest mesh width of """
     def get_name_of_global_instance(self):
         return "instanceOf" + self._name
 
-    def add_to_Peano4_datamodel(self, datamodel, verbose):
+    def add_to_Peano4_datamodel(self, datamodel):
         """
         Add all required data to the Peano project's datamodel
         so it is properly built up.
         """
-        if verbose:
-            print("Patch data")
-            print("----------")
-            print(str(self._patch))
-            print(str(self._patch_reconstructed))
-            print("----------")
-            print("Patch overlap data")
-            print(str(self._patch_overlap_old))
-            print(str(self._patch_overlap_new))
-            print("----------")
+        log.debug("Patch data")
+        log.debug("----------")
+        log.debug(str(self._patch))
+        log.debug(str(self._patch_reconstructed))
+        log.debug("----------")
+        log.debug("Patch overlap data")
+        log.debug(str(self._patch_overlap_old))
+        log.debug(str(self._patch_overlap_new))
+        log.debug("----------")
         datamodel.add_cell(self._cell_label)
         datamodel.add_cell(self._patch)
         datamodel.add_cell(self._patch_reconstructed)
@@ -1576,6 +1580,12 @@ The finest mesh width of """
         d["CONSTRUCTOR_IMPLEMENTATION"] = jinja2.Template(
             self._constructor_implementation, undefined=jinja2.DebugUndefined
         ).render(**d)
+        d["START_SIMULATION_IMPLEMENTATION"] = jinja2.Template(
+            self._start_simulation_implementation, undefined=jinja2.DebugUndefined
+        ).render(**d)
+        d["FINISH_SIMULATION_IMPLEMENTATION"] = jinja2.Template(
+            self._finish_simulation_implementation, undefined=jinja2.DebugUndefined
+        ).render(**d)
 
         d["PREPROCESS_RECONSTRUCTED_PATCH"] = jinja2.Template(
             self._preprocess_reconstructed_patch, undefined=jinja2.DebugUndefined
@@ -1603,6 +1613,7 @@ The finest mesh width of """
         d["SOURCE_TERM_IMPLEMENTATION"] = self._source_term_implementation
         d["DIFFUSIVE_SOURCE_TERM_IMPLEMENTATION"] = self._diffusive_source_term_implementation
         d["ADJUST_SOLUTION_IMPLEMENTATION"] = self._adjust_solution_implementation
+        d["LIMITER_IMPLEMENTATION"] = self._limiter_implementation
 
         d["STATELESS_INITIAL_CONDITIONS"] = self._use_stateless_initial_conditions
         d["STATELESS_BOUNDARY_CONDITIONS"] = self._use_stateless_boundary_conditions
@@ -1615,6 +1626,7 @@ The finest mesh width of """
         d["STATELESS_SOURCE_TERM"] = self._use_stateless_source_term
         d["STATELESS_DIFFUSIVE_SOURCE_TERM"] = self._use_stateless_diffusive_source_term
         d["STATELESS_ADJUST_SOLUTION"] = self._use_stateless_adjust_solution
+        d["STATELESS_LIMITER"] = self._use_stateless_limiter
 
         d["CAN_FUSE"] = self._can_fuse
         d["USE_ENCLAVE_TASKING"] = self._use_enclave_tasking

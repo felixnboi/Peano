@@ -4,7 +4,7 @@
 
 #include <string>
 
-#ifdef Parallel
+#ifdef WITH_MPI
   #include <mpi.h>
   #include <functional>
 #endif
@@ -39,10 +39,8 @@ struct peano4::parallel::TreeManagementMessage {
     void   setWorkerSpacetreeId(int value);
     peano4::parallel::TreeManagementMessage::Action   getAction() const;
     void   setAction(Action value);
-    TreeManagementMessage(const TreeManagementMessage& copy) = default;
 
-
-    #ifdef Parallel
+    #ifdef WITH_MPI
     /**
      * Hands out MPI datatype if we work without the LLVM MPI extension.
      * If we work with this additional feature, this is the routine where
@@ -61,7 +59,7 @@ struct peano4::parallel::TreeManagementMessage {
     static MPI_Datatype  getMultiscaleDataExchangeDatatype();
 
     [[clang::map_mpi_datatype]]
-    static MPI_Datatype  getGlobalCommunciationDatatype();
+    static MPI_Datatype  getGlobalCommunicationDatatype();
 
     [[clang::map_mpi_datatype]]
     static void  freeForkDatatype();
@@ -76,7 +74,7 @@ struct peano4::parallel::TreeManagementMessage {
     static void  freeMultiscaleDataExchangeDatatype();
 
     [[clang::map_mpi_datatype]]
-    static void  freeGlobalCommunciationDatatype();
+    static void  freeGlobalCommunicationDatatype();
 
     /**
      * @return The rank of the sender of an object. It only make ssense to call
@@ -124,7 +122,7 @@ struct peano4::parallel::TreeManagementMessage {
     TreeManagementMessage( ObjectConstruction ):
     TreeManagementMessage() {}
 
-#ifdef Parallel
+#ifdef WITH_MPI
     static void sendAndPollDanglingMessages(const peano4::parallel::TreeManagementMessage& message, int destination, int tag, MPI_Comm communicator=tarch::mpi::Rank::getInstance().getCommunicator());
     static void receiveAndPollDanglingMessages(peano4::parallel::TreeManagementMessage& message, int source, int tag, MPI_Comm communicator=tarch::mpi::Rank::getInstance().getCommunicator() );
 #endif
@@ -136,7 +134,7 @@ struct peano4::parallel::TreeManagementMessage {
     [[clang::pack_range(0,std::numeric_limits<int>::max())]]  int   _workerSpacetreeId;
     [[clang::pack]]  Action   _action;
 
-    #ifdef Parallel
+    #ifdef WITH_MPI
     private:
       int _senderDestinationRank;
 

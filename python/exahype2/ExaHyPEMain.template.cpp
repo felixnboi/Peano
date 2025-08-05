@@ -38,12 +38,15 @@
 #include <iomanip>
 
 {% if FENV == True -%}
+#if defined(__linux)
+#include <cfenv>
 #include <fenv.h>
 #pragma float_control(precise, on)
 #pragma STDC FENV_ACCESS ON
+#endif
 {% endif -%}
 
-#ifdef UseScorePUser
+#ifdef WITH_SCOREP_USER
 #include <scorep/SCOREP_User.h>
 #else
 #define SCOREP_USER_REGION_DEFINE(handle)
@@ -53,14 +56,16 @@
 
 using namespace {{NAMESPACE | join("::")}};
 
-tarch::logging::Log _log("");
+namespace {
+  tarch::logging::Log _log("");
 
-tarch::timing::Measurement gridConstructionMeasurement;
-tarch::timing::Measurement timeStepMeasurement;
-tarch::timing::Measurement plotMeasurement;
+  tarch::timing::Measurement gridConstructionMeasurement;
+  tarch::timing::Measurement timeStepMeasurement;
+  tarch::timing::Measurement plotMeasurement;
 
-static double printNextTimeStep = 0.0;
-static bool haveReceivedNonCriticalAssertion = false;
+  static double printNextTimeStep = 0.0;
+  static bool haveReceivedNonCriticalAssertion = false;
+} // namespace
 
 /**
  * Decide which step to run next
@@ -78,7 +83,7 @@ bool selectNextAlgorithmicStep() {
   static double                                 nextMaxCheckpointTimeStamp            = {{SUBNAMESPACE}}FirstCheckpointTimeStamp;
   static double                                 nextMinCheckpointTimeStamp            = {{SUBNAMESPACE}}FirstCheckpointTimeStamp;
   static bool                                   haveJustWrittenSnapshot               = false;
-  static tarch::la::Vector<Dimensions, double>  minH                                  = tarch::la::Vector<Dimensions, double>(std::numeric_limits<double>::max());
+  static tarch::la::Vector<DIMENSIONS, double>  minH                                  = tarch::la::Vector<DIMENSIONS, double>(std::numeric_limits<double>::max());
   static int                                    globalNumberOfTrees                   = 0;
   bool                                          continueToSolve                       = true;
 
@@ -491,12 +496,15 @@ int main(int argc, char** argv) {
   int returnCode = EXIT_SUCCESS;
   peano4::init(&argc, &argv, {{SUBNAMESPACE}}DomainOffset, {{SUBNAMESPACE}}DomainSize, {{SUBNAMESPACE}}PeriodicBC);
 
-#ifdef UseTargetDART
+#ifdef WITH_TARGETDART
   td_init((void *) &main);
 #endif
 
   {% if FENV == True -%}
+#if defined(__linux)
+  //feenableexcept(FE_ALL_EXCEPT & ~FE_INEXACT);
   feenableexcept(FE_DIVBYZERO | FE_INVALID | FE_OVERFLOW);
+#endif
   {% endif -%}
 
   {{SUBNAMESPACE}}repositories::initLogFilters();
@@ -511,13 +519,13 @@ int main(int argc, char** argv) {
     }
 
     if (haveReceivedNonCriticalAssertion) {
-      logInfo("main()", "Terminated gracefully after noncritical assertion");
+      logWarning("main()", "Terminated gracefully after noncritical assertion");
       returnCode = EXIT_FAILURE;
     } else {
       // Print final timestep information
       {{SUBNAMESPACE}}repositories::printTimeStep(false);
       logInfo("main()", "Terminated successfully");
-      int returnCode = EXIT_SUCCESS;
+      returnCode = EXIT_SUCCESS;
     }
 
     if (timeStepMeasurement.getNumberOfMeasurements() > 0) {

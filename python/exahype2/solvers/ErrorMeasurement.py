@@ -67,8 +67,8 @@ class ErrorMeasurement:
         time_delta_between_snapshots,
         clear_database_after_flush,
     ):
-        solver._constructor_implementation += (
-            create_constructor_implementation_for_error_measurement(
+        solver._start_simulation_implementation += (
+            create_start_simulation_implementation_for_error_measurement(
                 delta_between_database_flushes=delta_between_database_flushes,
                 output_file_name=output_file_name,
                 data_delta_between_snapshots=data_delta_between_snapshots,
@@ -107,7 +107,7 @@ void {{"{{FULL_QUALIFIED_NAMESPACE}}::{{CLASSNAME}}"}}::setError(double* error) 
             solver._solver_user_definitions += create_solver_user_definitions(False, error_measurement_implementation)
 
 
-def create_constructor_implementation_for_error_measurement(
+def create_start_simulation_implementation_for_error_measurement(
     delta_between_database_flushes,
     output_file_name,
     data_delta_between_snapshots,
@@ -116,7 +116,6 @@ def create_constructor_implementation_for_error_measurement(
 ):
     Template = jinja2.Template(
         """
-  // TODO: MPI might be not be initialised here. Neeeds to be moved somewhere else.
   if (tarch::mpi::Rank::getInstance().isGlobalMaster()) {
     _errorDatabase.setDeltaBetweenTwoDatabaseFlushes({{FLUSH_DELTA}});
     _errorDatabase.setOutputFileName("{{FILENAME}}");
@@ -147,7 +146,7 @@ def create_finish_time_step_implementation_for_error_measurement(guard):
     if ("""
         + guard
         + """) {
-      #ifdef Parallel
+      #ifdef WITH_MPI
       double errorsThisTimeStamp[3] = {_errors[0], _errors[1], _errors[2]};
 
       tarch::mpi::Rank::getInstance().allReduce(
@@ -200,7 +199,7 @@ def create_solver_user_abstract_declarations():
      * @param sol           Analytical solution of the equation
      */
     virtual void analyticalSolution(
-      const tarch::la::Vector<Dimensions, double>&  x,
+      const tarch::la::Vector<DIMENSIONS, double>&  x,
       const double                                  t,
       const double                                  dt,
       const double*                                 Q, // Q[{{NUMBER_OF_UNKNOWNS}}+{{NUMBER_OF_AUXILIARY_VARIABLES}}]
@@ -212,7 +211,7 @@ def create_solver_user_abstract_declarations():
 def create_solver_user_declarations():
     return """
       virtual void analyticalSolution(
-        const tarch::la::Vector<Dimensions, double>&  x,
+        const tarch::la::Vector<DIMENSIONS, double>&  x,
         const double                                  t,
         const double                                  dt,
         const double*                                 Q, // Q[{{NUMBER_OF_UNKNOWNS}}+{{NUMBER_OF_AUXILIARY_VARIABLES}}]
@@ -226,7 +225,7 @@ def create_solver_user_definitions(user_defined, error_measurement_implementatio
         return(
         """
     void {{"{{FULL_QUALIFIED_NAMESPACE}}::{{CLASSNAME}}"}}::analyticalSolution(
-      const tarch::la::Vector<Dimensions, double>&  x,
+      const tarch::la::Vector<DIMENSIONS, double>&  x,
       const double                                  t,
       const double                                  dt,
       const double*                                 Q, // Q[{{NUMBER_OF_UNKNOWNS}}+{{NUMBER_OF_AUXILIARY_VARIABLES}}]
@@ -241,7 +240,7 @@ def create_solver_user_definitions(user_defined, error_measurement_implementatio
     else:
         return """
     void {{"{{FULL_QUALIFIED_NAMESPACE}}::{{CLASSNAME}}"}}::analyticalSolution(
-      const tarch::la::Vector<Dimensions, double>&  x,
+      const tarch::la::Vector<DIMENSIONS, double>&  x,
       const double                                  t,
       const double                                  dt,
       const double*                                 Q, // Q[{{NUMBER_OF_UNKNOWNS}}+{{NUMBER_OF_AUXILIARY_VARIABLES}}]

@@ -22,8 +22,8 @@ namespace toolbox {
       int                                       numberOfDoFsPerAxisInPatch,
       int                                       overlap,
       int                                       unknowns,
-      const double* __restrict__ coarseGridFaceValues,
-      double* __restrict__ fineGridFaceValues
+      const double* NOALIAS coarseGridFaceValues,
+      double* NOALIAS fineGridFaceValues
     ) {
       interpolateHaloLayer_AoS_tensor_product(
         marker,
@@ -44,9 +44,9 @@ namespace toolbox {
       int                                       numberOfDoFsPerAxisInPatch,
       int                                       overlap,
       int                                       unknowns,
-      const double* __restrict__ coarseGridCellValues,
-      const double* __restrict__ coarseGridFaceValues,
-      double* __restrict__ fineGridFaceValues
+      const double* NOALIAS coarseGridCellValues,
+      const double* NOALIAS coarseGridFaceValues,
+      double* NOALIAS fineGridFaceValues
     ) {
       interpolateHaloLayer_AoS_tensor_product(
         marker,
@@ -68,12 +68,12 @@ namespace toolbox {
       int                                       numberOfDoFsPerAxisInPatch,
       int                                       overlap,
       int                                       unknowns,
-      const double* __restrict__ coarseGridCellValues,
-      const double* __restrict__ coarseGridFaceValues,
-      double* __restrict__ fineGridFaceValues
+      const double* NOALIAS coarseGridCellValues,
+      const double* NOALIAS coarseGridFaceValues,
+      double* NOALIAS fineGridFaceValues
     ) {
       int normal = marker.getSelectedFaceNumber() % 3;
-      int patchIndexLinear = (Dimensions == 2) ? marker.getRelativePositionWithinFatherCell()((normal + 1) % Dimensions) : marker.getRelativePositionWithinFatherCell()((normal + 1) % Dimensions) * 3 + marker.getRelativePositionWithinFatherCell()((normal + 2) % Dimensions);
+      //int patchIndexLinear = (DIMENSIONS == 2) ? marker.getRelativePositionWithinFatherCell()((normal + 1) % DIMENSIONS) : marker.getRelativePositionWithinFatherCell()((normal + 1) % DIMENSIONS) * 3 + marker.getRelativePositionWithinFatherCell()((normal + 2) % DIMENSIONS);
 
       interpolateHaloLayer_AoS_matrix(
         marker,
@@ -95,9 +95,9 @@ namespace toolbox {
       int                                       numberOfDoFsPerAxisInPatch,
       int                                       overlap,
       int                                       unknowns,
-      const double* __restrict__ coarseGridCellValues,
-      const double* __restrict__ coarseGridFaceValues,
-      double* __restrict__ fineGridFaceValues
+      const double* NOALIAS coarseGridCellValues,
+      const double* NOALIAS coarseGridFaceValues,
+      double* NOALIAS fineGridFaceValues
     ) {
       interpolateHaloLayer_AoS_second_order(
         marker,
@@ -116,9 +116,9 @@ namespace toolbox {
       int                                       numberOfDoFsPerAxisInPatch,
       int                                       overlap,
       int                                       unknowns,
-      const double* __restrict__ coarseGridCellValues,
-      const double* __restrict__ coarseGridFaceValues,
-      double* __restrict__ fineGridFaceValues
+      const double* NOALIAS coarseGridCellValues,
+      const double* NOALIAS coarseGridFaceValues,
+      double* NOALIAS fineGridFaceValues
     ) {
       interpolateHaloLayer_AoS_third_order(
         marker,
@@ -137,8 +137,8 @@ namespace toolbox {
       const peano4::datamanagement::CellMarker& marker,
       int                                       numberOfDoFsPerAxisInPatch,
       int                                       unknowns,
-      const double* __restrict__ coarseGridCellValues,
-      double* __restrict__ fineGridCellValues
+      const double* NOALIAS coarseGridCellValues,
+      double* NOALIAS fineGridCellValues
     ) {
       interpolateCell_AoS_tensor_product(
         marker,
@@ -175,8 +175,8 @@ namespace toolbox {
       const peano4::datamanagement::CellMarker& marker,
       int                                       numberOfDoFsPerAxisInPatch,
       int                                       unknowns,
-      const double* __restrict__ coarseGridCellValues,
-      double* __restrict__ fineGridCellValues
+      const double* NOALIAS coarseGridCellValues,
+      double* NOALIAS fineGridCellValues
     ) {
       interpolateCell_AoS_matrix(
         marker,
@@ -195,8 +195,8 @@ namespace toolbox {
       const peano4::datamanagement::CellMarker& marker,
       int                                       numberOfDoFsPerAxisInPatch,
       int                                       unknowns,
-      const double* __restrict__ coarseGridCellValues,
-      double* __restrict__ fineGridCellValues
+      const double* NOALIAS coarseGridCellValues,
+      double* NOALIAS fineGridCellValues
     ) {
       interpolateCell_AoS_second_order(
         marker,
@@ -212,8 +212,8 @@ namespace toolbox {
       const peano4::datamanagement::CellMarker& marker,
       int                                       numberOfDoFsPerAxisInPatch,
       int                                       unknowns,
-      const double* __restrict__ coarseGridCellValues,
-      double* __restrict__ fineGridCellValues
+      const double* NOALIAS coarseGridCellValues,
+      double* NOALIAS fineGridCellValues
     ) {
       interpolateCell_AoS_third_order(
         marker,
@@ -332,11 +332,11 @@ namespace toolbox {
       int                                       numberOfDoFsPerAxisInPatch,
       int                                       overlap,
       int                                       unknowns,
-      const double* __restrict__ coarseGridFaceValues,
-      double* __restrict__ fineGridFaceValues
+      const double* NOALIAS coarseGridFaceValues,
+      double* NOALIAS fineGridFaceValues
     ) {
       int normal = marker.getSelectedFaceNumber() % 3;
-      int patchIndexLinear = (Dimensions == 2) ? marker.getRelativePositionWithinFatherCell()((normal + 1) % Dimensions) : marker.getRelativePositionWithinFatherCell()((normal + 1) % Dimensions) * 3 + marker.getRelativePositionWithinFatherCell()((normal + 2) % Dimensions);
+      int patchIndexLinear = (DIMENSIONS == 2) ? marker.getRelativePositionWithinFatherCell()((normal + 1) % DIMENSIONS) : marker.getRelativePositionWithinFatherCell()((normal + 1) % DIMENSIONS) * 3 + marker.getRelativePositionWithinFatherCell()((normal + 2) % DIMENSIONS);
 
       interpolateHaloLayer_AoS_matrix(
         marker,
@@ -360,8 +360,8 @@ namespace toolbox {
       int                                       numberOfDoFsPerAxisInPatch,
       int                                       overlap,
       int                                       unknowns,
-      const double* __restrict__ coarseGridFaceValues,
-      double* __restrict__ fineGridFaceValues
+      const double* NOALIAS coarseGridFaceValues,
+      double* NOALIAS fineGridFaceValues
     ) {
       interpolateHaloLayer_AoS_second_order(
         marker,
@@ -379,8 +379,8 @@ namespace toolbox {
       int                                       numberOfDoFsPerAxisInPatch,
       int                                       overlap,
       int                                       unknowns,
-      const double* __restrict__ coarseGridFaceValues,
-      double* __restrict__ fineGridFaceValues
+      const double* NOALIAS coarseGridFaceValues,
+      double* NOALIAS fineGridFaceValues
     ) {
       interpolateHaloLayer_AoS_third_order(
         marker,
@@ -403,7 +403,7 @@ namespace toolbox {
       double*                                   coarseGridValues
     ) {
       int normal = marker.getSelectedFaceNumber() % 3;
-      int patchIndexLinear = (Dimensions == 2) ? marker.getRelativePositionWithinFatherCell()((normal + 1) % Dimensions) : marker.getRelativePositionWithinFatherCell()((normal + 1) % Dimensions) + 3 * marker.getRelativePositionWithinFatherCell()((normal + 2) % Dimensions);
+      int patchIndexLinear = (DIMENSIONS == 2) ? marker.getRelativePositionWithinFatherCell()((normal + 1) % DIMENSIONS) : marker.getRelativePositionWithinFatherCell()((normal + 1) % DIMENSIONS) + 3 * marker.getRelativePositionWithinFatherCell()((normal + 2) % DIMENSIONS);
 
       restrictHaloLayer_AoS_matrix(
         marker,
@@ -470,7 +470,7 @@ namespace toolbox {
       bool                                      swapInsideOutside = false
     ) {
       int normal = marker.getSelectedFaceNumber() % 3;
-      int patchIndexLinear = (Dimensions == 2) ? marker.getRelativePositionWithinFatherCell()((normal + 1) % Dimensions) : marker.getRelativePositionWithinFatherCell()((normal + 1) % Dimensions) + 3 * marker.getRelativePositionWithinFatherCell()((normal + 2) % Dimensions);
+      int patchIndexLinear = (DIMENSIONS == 2) ? marker.getRelativePositionWithinFatherCell()((normal + 1) % DIMENSIONS) : marker.getRelativePositionWithinFatherCell()((normal + 1) % DIMENSIONS) + 3 * marker.getRelativePositionWithinFatherCell()((normal + 2) % DIMENSIONS);
 
       restrictInnerHalfOfHaloLayer_AoS_matrix(
         marker,

@@ -16,7 +16,7 @@ initial_conditions = """
     Q[i] = 0.0;
   }
 
-  static tarch::reader::TopologyParser topologyParser(
+  static tarch::reader::NetCDFFieldParser fieldParser(
     \"Tafjord_5m_EPSG25832.nc\",
     \"ini_3.0Mm3_5m_EPSG25832.nc\",
     DomainSize(0),
@@ -31,15 +31,15 @@ initial_conditions = """
     "y"
   );
 
-  Q[s::h] = topologyParser.sampleDisplacement(x(0), x(1));
-  Q[s::z] = topologyParser.sampleTopology(x(0), x(1));
+  Q[Shortcuts::h] = fieldParser.sampleDisplacement(x(0), x(1));
+  Q[Shortcuts::z] = fieldParser.sampleTopology(x(0), x(1));
 """
 
 boundary_conditions = """
-  Qoutside[s::h]  = Qinside[s::h];
-  Qoutside[s::hu] = -Qinside[s::hu];
-  Qoutside[s::hv] = -Qinside[s::hv];
-  Qoutside[s::z]  = Qinside[s::z];
+  Qoutside[Shortcuts::h]  = Qinside[Shortcuts::h];
+  Qoutside[Shortcuts::hu] = -Qinside[Shortcuts::hu];
+  Qoutside[Shortcuts::hv] = -Qinside[Shortcuts::hv];
+  Qoutside[Shortcuts::z]  = Qinside[Shortcuts::z];
 """
 
 refinement_criterion = """
@@ -77,26 +77,32 @@ limiting_criterion = """
 """
 
 adjust_solution = r"""
-  if (Q[s::h] < hThreshold) {
-    Q[s::h]  = std::fmax(0.0, Q[s::h]);
-    Q[s::hu] = 0.0;
-    Q[s::hv] = 0.0;
+  if (Q[Shortcuts::h] < hThreshold) {
+    Q[Shortcuts::h]  = std::fmax(0.0, Q[Shortcuts::h]);
+    Q[Shortcuts::hu] = 0.0;
+    Q[Shortcuts::hv] = 0.0;
   }
 """
 
 parser = exahype2.ArgumentParser()
+parser.add_argument(
+    "--friction",
+    type=float,
+    help="Friction parameter.",
+)
 parser.set_defaults(
     min_depth=3,
     end_time=40.0,
     time_step_relaxation=0.45,
     degrees_of_freedom=7,
+    friction=200.0
 )
 args = parser.parse_args()
 
 constants = {
     "g": [9.81, "double"],
     "phi": [25.0, "double"],
-    "invXi": [1.0 / 200.0, "double"],
+    "invXi": [1.0 / args.friction, "double"],
     "hThreshold": [1e-1, "double"],
 }
 constants["mu"] = [
@@ -135,7 +141,7 @@ regular_solver.set_implementation(
 regular_solver.set_plotter(args.plotter)
 regular_solver.add_user_solver_includes(
     """
-#include "tarch/reader/TopologyParser.h"
+#include "tarch/reader/NetCDFFieldParser.h"
 """
 )
 regular_solver.add_kernel_optimisations(
@@ -170,7 +176,7 @@ limiting_solver.set_implementation(
 limiting_solver.set_plotter(args.plotter)
 limiting_solver.add_user_solver_includes(
     """
-#include "tarch/reader/TopologyParser.h"
+#include "tarch/reader/NetCDFFieldParser.h"
 """
 )
 
@@ -215,7 +221,7 @@ project.set_global_simulation_parameters(
     ],
 )
 
-project.set_load_balancer(f"new ::exahype2::LoadBalancingConfiguration({args.load_balancing_quality}, 1, {args.trees_init}, {args.trees})")
+project.set_load_balancer(f"new ::exahype2::LoadBalancingConfiguration({args.load_balancing_quality}, 1, {args.trees}, {args.trees})")
 project.set_Peano4_installation("../../../../", mode=peano4.output.string_to_mode(args.build_mode))
 project = project.generate_Peano4_project(verbose=False)
 for const_name, const_info in constants.items():

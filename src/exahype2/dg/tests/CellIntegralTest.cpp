@@ -34,7 +34,7 @@ exahype2::dg::tests::CellIntegralTest::CellIntegralTest():
     -0.48883323055873584284114485853933729231357574462890625,1.8571160532876682669467527375672943890094757080078125,-4.80550130432860012064111288054846227169036865234375,1.5167064343357505862286416231654584407806396484375,1.9205120472639156670169313656515441834926605224609375,
     1.1035337019266331370914713261299766600131988525390625,-3.920798231666557942531881053582765161991119384765625,8.087087508775329780519314226694405078887939453125,-15.4039041703444912201348415692336857318878173828125,10.13408119130908602301133214496076107025146484375
   },
-  _Order4_BasisFunctionValuesLeft1d { 1.5514080490943134,-0.8931583920000723,0.5333333333333335,-0.2679416522233877,0.07635866179581295},
+  //_Order4_BasisFunctionValuesLeft1d { 1.5514080490943134,-0.8931583920000723,0.5333333333333335,-0.2679416522233877,0.07635866179581295},
   _Order2_QuadraturePoints1d{0.1127016653792583,0.5,0.8872983346207417},
   _Order2_MassMatrixDiagonal1d{0.2777777777777777,0.44444444444444436,0.27777777777777773},
   _Order2_StiffnessOperator1d{-1.0758287072798378,-0.5737753105492469,0.35860956909327923,1.4344382763731172,6.459277139373494e-17,-1.4344382763731172,-0.35860956909327923,0.5737753105492469,1.0758287072798378},
@@ -51,7 +51,7 @@ void exahype2::dg::tests::CellIntegralTest::runEulerOrder2OnStationarySetup() {
   constexpr int auxiliaryVariables = 0;
   constexpr int order = 2;
 
-  #if Dimensions==2
+  #if DIMENSIONS==2
   const tarch::la::Vector<2, double> x({0.0, 0.0});
   const tarch::la::Vector<2, double> cellSize({1.0, 1.0});
   constexpr int numberOfDoFs = (order+1)*(order+1);
@@ -90,12 +90,12 @@ void exahype2::dg::tests::CellIntegralTest::runEulerOrder2OnStationarySetup() {
     unknowns,
     auxiliaryVariables,
     [&](
-        const double * __restrict__                  Q,
-        const tarch::la::Vector<Dimensions,double>&  x,
+        const double * NOALIAS                  Q,
+        const tarch::la::Vector<DIMENSIONS,double>&  x,
         double                                       t,
         double                                       dt,
         int                                          normal,
-        double * __restrict__                        F
+        double * NOALIAS                        F
         ) -> void {
         eulerFlux(Q,x,t,dt,normal,F);
       },
@@ -134,12 +134,12 @@ void exahype2::dg::tests::CellIntegralTest::runEulerOrder2OnStationarySetup() {
     unknowns,
     auxiliaryVariables,
     [&](
-        const double * __restrict__                  Q,
-        const tarch::la::Vector<Dimensions,double>&  x,
+        const double * NOALIAS                  Q,
+        const tarch::la::Vector<DIMENSIONS,double>&  x,
         double                                       t,
         double                                       dt,
         int                                          normal,
-        double * __restrict__                        F
+        double * NOALIAS                        F
         ) -> void {
         eulerFlux(Q,x,t,dt,normal,F);
       },
@@ -182,7 +182,7 @@ void exahype2::dg::tests::CellIntegralTest::runEulerOrder4OnStationarySetup() {
   constexpr int auxiliaryVariables = 0;
   constexpr int order = 4;
 
-  #if Dimensions==2
+  #if DIMENSIONS==2
   const tarch::la::Vector<2, double> x({0.0, 0.0});
   const tarch::la::Vector<2, double> cellSize({1.0, 1.0});
   constexpr int numberOfDoFs = (order+1)*(order+1);
@@ -221,12 +221,12 @@ void exahype2::dg::tests::CellIntegralTest::runEulerOrder4OnStationarySetup() {
     unknowns,
     auxiliaryVariables,
     [&](
-        const double * __restrict__                  Q,
-        const tarch::la::Vector<Dimensions,double>&  x,
+        const double * NOALIAS                  Q,
+        const tarch::la::Vector<DIMENSIONS,double>&  x,
         double                                       t,
         double                                       dt,
         int                                          normal,
-        double * __restrict__                        F
+        double * NOALIAS                        F
         ) -> void {
         eulerFlux(Q,x,t,dt,normal,F);
       },
@@ -257,10 +257,10 @@ void exahype2::dg::tests::CellIntegralTest::runEulerOrder4OnStationarySetup() {
 void exahype2::dg::tests::CellIntegralTest::runDGEuler(){
   validate(false);
 
-  file_stream << "Starting Euler test in " << Dimensions << " dimensions\n\n";
+  file_stream << "Starting Euler test in " << DIMENSIONS << " dimensions\n\n";
 
   // geometry
-#if Dimensions==2
+#if DIMENSIONS==2
   const tarch::la::Vector<2, double> x({0.0, 0.0});
   const tarch::la::Vector<2, double> cellSize({1.0, 1.0});
 #else
@@ -290,13 +290,13 @@ void exahype2::dg::tests::CellIntegralTest::runDGEuler(){
   double* QRight = new double[2*nodesPerFace*strideQ];
   double* QDown = new double[2*nodesPerFace*strideQ];
   double* QUp = new double[2*nodesPerFace*strideQ];
-#if Dimensions==3
+#if DIMENSIONS==3
   double* QFront = new double[2*nodesPerFace*strideQ];
   double* QBack = new double[2*nodesPerFace*strideQ];
 #endif
 
   //values of the rusanov fluxes on the faces
-  double* QHullForRiemann = new double[2*Dimensions*2*nodesPerFace*unknowns];
+  double* QHullForRiemann = new double[2*DIMENSIONS*2*nodesPerFace*unknowns];
 
 
   ::exahype2::CellData cellData(
@@ -331,12 +331,12 @@ void exahype2::dg::tests::CellIntegralTest::runDGEuler(){
       unknowns,
       auxiliaryVariables,
       [&](
-          const double * __restrict__                  Q,
-          const tarch::la::Vector<Dimensions,double>&  x,
+          const double * NOALIAS                  Q,
+          const tarch::la::Vector<DIMENSIONS,double>&  x,
           double                                       t,
           double                                       dt,
           int                                          normal,
-          double * __restrict__                        F
+          double * NOALIAS                        F
           ) -> void {
           eulerFlux(Q,x,t,dt,normal,F);
         },
@@ -374,19 +374,19 @@ void exahype2::dg::tests::CellIntegralTest::runDGEuler(){
     QRight,
     QDown,
     QUp
-#if Dimensions==3
+#if DIMENSIONS==3
     ,QFront,
     QBack
 #endif
   );
 
-  double* F[2*Dimensions];
+  double* F[2*DIMENSIONS];
 
   F[0] = QLeft;
   F[1] = QRight;
   F[2] = QDown;
   F[3] = QUp;
-#if Dimensions==3
+#if DIMENSIONS==3
   F[4] = QFront;
   F[5] = QBack;
 #endif
@@ -405,14 +405,14 @@ void exahype2::dg::tests::CellIntegralTest::runDGEuler(){
     QLeft,
     QUp,
     QDown
-#if Dimensions==3
+#if DIMENSIONS==3
     ,QBack,
     QFront
 #endif
   );
 
 
-  for(int f=0; f<2*Dimensions; f++){
+  for(int f=0; f<2*DIMENSIONS; f++){
 
     double* currentFace = F[f];
     file_stream << "\nFace " << f << ": \n";
@@ -432,13 +432,13 @@ void exahype2::dg::tests::CellIntegralTest::runDGEuler(){
   // next steps. In addition information about whether the faces are at the boundary
   // is provided since at the boundary the flux must be computed with boundary values
   // instead of using the extrapolated solution from the neighbour.
-  double* QHull[Dimensions*2];
-#if Dimensions==2
+  double* QHull[DIMENSIONS*2];
+#if DIMENSIONS==2
   QHull[0] = QLeft;
   QHull[2] = QRight;
   QHull[1] = QDown;
   QHull[3] = QUp;
-#elif Dimensions==3
+#elif DIMENSIONS==3
   QHull[0] = QLeft;
   QHull[3] = QRight;
   QHull[1] = QDown;
@@ -448,28 +448,28 @@ void exahype2::dg::tests::CellIntegralTest::runDGEuler(){
 #endif
 
 
-  for(int i=0; i<2*Dimensions*2*nodesPerFace*strideQ; i++){
+  for(int i=0; i<2*DIMENSIONS*2*nodesPerFace*strideQ; i++){
     QHullForRiemann[i] = 0.0;
   }
 
 
-  for(int face=0; face<2*Dimensions; face++){
+  for(int face=0; face<2*DIMENSIONS; face++){
 
     rusanov::solveRiemannProblem_pointwise_in_situ(
       [&](
-          const double * __restrict__                  Q,
-          const tarch::la::Vector<Dimensions,double>&  x,
+          const double * NOALIAS                  Q,
+          const tarch::la::Vector<DIMENSIONS,double>&  x,
           double                                       t,
           double                                       dt,
           int                                          normal,
-          double * __restrict__                        F
+          double * NOALIAS                        F
           ) -> void {
           eulerFlux(Q,x,t,dt,normal,F);
       },
       nullptr,
       [&](
-        const double * __restrict__                 Q,
-        const tarch::la::Vector<Dimensions,double>& x,
+        const double * NOALIAS                 Q,
+        const tarch::la::Vector<DIMENSIONS,double>& x,
         double                                      t,
         double                                      dt,
         int                                         normal
@@ -495,7 +495,7 @@ void exahype2::dg::tests::CellIntegralTest::runDGEuler(){
 
 
   file_stream << "\nRusanov Fluxes per Face:\n";
-  for(int f=0; f<2*Dimensions; f++){
+  for(int f=0; f<2*DIMENSIONS; f++){
     file_stream << "At face " << f << "\n";
     for(int i=0; i<2*nodesPerFace; i++){
       file_stream << "at node " << i << ": [";
@@ -510,7 +510,7 @@ void exahype2::dg::tests::CellIntegralTest::runDGEuler(){
   //  The contributions from the computed rusanov flux are then added to the nodes
   //  within the cell.
   integrateOverRiemannSolutionsAndAddToVolume_GaussLegendre(
-#if Dimensions==2
+#if DIMENSIONS==2
     &QHullForRiemann[(0*2+0)*nodesPerFace*unknowns], //left
     &QHullForRiemann[(2*2+0)*nodesPerFace*unknowns], //right
     &QHullForRiemann[(1*2+0)*nodesPerFace*unknowns], //down
@@ -571,7 +571,7 @@ void exahype2::dg::tests::CellIntegralTest::runDGEuler(){
   delete[] QRight;
   delete[] QDown;
   delete[] QUp;
-#if Dimensions==3
+#if DIMENSIONS==3
   delete[] QFront;
   delete[] QBack;
 #endif
@@ -584,10 +584,10 @@ void exahype2::dg::tests::CellIntegralTest::runDGEuler(){
 void exahype2::dg::tests::CellIntegralTest::runDGElastic(){
 
 
-  file_stream << "\n\nStarting Elastic test in " << Dimensions << " dimensions\n\n";
+  file_stream << "\n\nStarting Elastic test in " << DIMENSIONS << " dimensions\n\n";
 
   // geometry
-#if Dimensions==2
+#if DIMENSIONS==2
   const tarch::la::Vector<2, double> x({0.0, 0.0});
   const tarch::la::Vector<2, double> cellSize({1.0, 1.0});
 #else
@@ -617,13 +617,13 @@ void exahype2::dg::tests::CellIntegralTest::runDGElastic(){
   double* QRight = new double[2*nodesPerFace*strideQ];
   double* QDown = new double[2*nodesPerFace*strideQ];
   double* QUp = new double[2*nodesPerFace*strideQ];
-#if Dimensions==3
+#if DIMENSIONS==3
   double* QFront = new double[2*nodesPerFace*strideQ];
   double* QBack = new double[2*nodesPerFace*strideQ];
 #endif
 
   //values of the rusanov fluxes on the faces
-  double* QHullForRiemann = new double[2*Dimensions*2*nodesPerFace*strideQ];
+  double* QHullForRiemann = new double[2*DIMENSIONS*2*nodesPerFace*strideQ];
 
 
   ::exahype2::CellData cellData(
@@ -658,23 +658,23 @@ void exahype2::dg::tests::CellIntegralTest::runDGElastic(){
     unknowns,
     auxiliaryVariables,
     [&](
-        const double * __restrict__                  Q,
-        const tarch::la::Vector<Dimensions,double>&  x,
+        const double * NOALIAS                  Q,
+        const tarch::la::Vector<DIMENSIONS,double>&  x,
         double                                       t,
         double                                       dt,
         int                                          normal,
-        double * __restrict__                        F
+        double * NOALIAS                        F
         ) -> void {
         elasticFlux(Q,x,t,dt,normal,F);
     },
     [&](
-        const double * __restrict__                  Q,
-        const double * __restrict__                  dQdx,
-        const tarch::la::Vector<Dimensions,double>&  x,
+        const double * NOALIAS                  Q,
+        const double * NOALIAS                  dQdx,
+        const tarch::la::Vector<DIMENSIONS,double>&  x,
         double                                       t,
         double                                       dt,
         int                                          normal,
-        double * __restrict__                        BgradQ
+        double * NOALIAS                        BgradQ
       ) -> void{
       elasticNonConservativeProduct(Q, dQdx, x, t, dt, normal, BgradQ);
     },
@@ -710,19 +710,19 @@ void exahype2::dg::tests::CellIntegralTest::runDGElastic(){
     QRight,
     QDown,
     QUp
-#if Dimensions==3
+#if DIMENSIONS==3
     ,QFront,
     QBack
 #endif
   );
 
-  double* F[2*Dimensions];
+  double* F[2*DIMENSIONS];
 
   F[0] = QLeft;
   F[1] = QRight;
   F[2] = QDown;
   F[3] = QUp;
-#if Dimensions==3
+#if DIMENSIONS==3
   F[4] = QFront;
   F[5] = QBack;
 #endif
@@ -741,14 +741,14 @@ void exahype2::dg::tests::CellIntegralTest::runDGElastic(){
     QLeft,
     QUp,
     QDown
-#if Dimensions==3
+#if DIMENSIONS==3
     ,QBack,
     QFront
 #endif
   );
 
 
-  for(int f=0; f<2*Dimensions; f++){
+  for(int f=0; f<2*DIMENSIONS; f++){
 
     double* currentFace = F[f];
     file_stream << "\nFace " << f << ": \n";
@@ -768,13 +768,13 @@ void exahype2::dg::tests::CellIntegralTest::runDGElastic(){
   // next steps. In addition information about whether the faces are at the boundary
   // is provided since at the boundary the flux must be computed with boundary values
   // instead of using the extrapolated solution from the neighbour.
-  double* QHull[Dimensions*2];
-#if Dimensions==2
+  double* QHull[DIMENSIONS*2];
+#if DIMENSIONS==2
   QHull[0] = QLeft;
   QHull[2] = QRight;
   QHull[1] = QDown;
   QHull[3] = QUp;
-#elif Dimensions==3
+#elif DIMENSIONS==3
   QHull[0] = QLeft;
   QHull[3] = QRight;
   QHull[1] = QDown;
@@ -784,38 +784,38 @@ void exahype2::dg::tests::CellIntegralTest::runDGElastic(){
 #endif
 
 
-  for(int i=0; i<2*Dimensions*2*nodesPerFace*unknowns; i++){
+  for(int i=0; i<2*DIMENSIONS*2*nodesPerFace*unknowns; i++){
     QHullForRiemann[i] = 0.0;
   }
 
 
-  for(int face=0; face<2*Dimensions; face++){
+  for(int face=0; face<2*DIMENSIONS; face++){
 
     rusanov::solveRiemannProblem_pointwise_in_situ(
       [&](
-          const double * __restrict__                  Q,
-          const tarch::la::Vector<Dimensions,double>&  x,
+          const double * NOALIAS                  Q,
+          const tarch::la::Vector<DIMENSIONS,double>&  x,
           double                                       t,
           double                                       dt,
           int                                          normal,
-          double * __restrict__                        F
+          double * NOALIAS                        F
           ) -> void {
           elasticFlux(Q,x,t,dt,normal,F);
       },
       [&](
-          const double * __restrict__                  Q,
-          const double * __restrict__                  dQdx,
-          const tarch::la::Vector<Dimensions,double>&  x,
+          const double * NOALIAS                  Q,
+          const double * NOALIAS                  dQdx,
+          const tarch::la::Vector<DIMENSIONS,double>&  x,
           double                                       t,
           double                                       dt,
           int                                          normal,
-          double * __restrict__                        BgradQ
+          double * NOALIAS                        BgradQ
         ) -> void{
         elasticNonConservativeProduct(Q, dQdx, x, t, dt, normal, BgradQ);
       },
       [&](
-        const double * __restrict__                 Q,
-        const tarch::la::Vector<Dimensions,double>& x,
+        const double * NOALIAS                 Q,
+        const tarch::la::Vector<DIMENSIONS,double>& x,
         double                                      t,
         double                                      dt,
         int                                         normal
@@ -841,7 +841,7 @@ void exahype2::dg::tests::CellIntegralTest::runDGElastic(){
 
 
   file_stream << "\nRusanov Fluxes per Face:\n";
-  for(int f=0; f<2*Dimensions; f++){
+  for(int f=0; f<2*DIMENSIONS; f++){
     file_stream << "At face " << f << "\n";
     for(int i=0; i<2*nodesPerFace; i++){
       file_stream << "at node " << i << ": [";
@@ -856,7 +856,7 @@ void exahype2::dg::tests::CellIntegralTest::runDGElastic(){
   //  The contributions from the computed rusanov flux are then added to the nodes
   //  within the cell.
   integrateOverRiemannSolutionsAndAddToVolume_GaussLegendre(
-#if Dimensions==2
+#if DIMENSIONS==2
     &QHullForRiemann[(0*2+0)*nodesPerFace*unknowns], //left
     &QHullForRiemann[(2*2+0)*nodesPerFace*unknowns], //right
     &QHullForRiemann[(1*2+0)*nodesPerFace*unknowns], //down
@@ -917,7 +917,7 @@ void exahype2::dg::tests::CellIntegralTest::runDGElastic(){
   delete[] QRight;
   delete[] QDown;
   delete[] QUp;
-#if Dimensions==3
+#if DIMENSIONS==3
   delete[] QFront;
   delete[] QBack;
 #endif

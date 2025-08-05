@@ -56,12 +56,12 @@ fWave = r"""
   double uRight = 0.0;
 
   // Not const here as they may get reassigned due to boundary conditions
-  double hLeft = QL[s::h];
-  double hRight = QR[s::h];
-  double huLeft = QL[s::hu + normal];
-  double huRight = QR[s::hu + normal];
-  double bLeft = QL[s::z];
-  double bRight = QR[s::z];
+  double hLeft = QL[Shortcuts::h];
+  double hRight = QR[Shortcuts::h];
+  double huLeft = QL[Shortcuts::hu + normal];
+  double huRight = QR[Shortcuts::hu + normal];
+  double bLeft = QL[Shortcuts::z];
+  double bRight = QR[Shortcuts::z];
 
   //! Wet/dry state of our Riemann-problem
   WetDryState wetDryState = WetDryState::WetWet; // Assume everything is wet
@@ -113,7 +113,7 @@ fWave = r"""
   const double waveSpeeds[2] {einfeldtSpeeds[0], einfeldtSpeeds[1]};
   const double deltaLambda = waveSpeeds[1] - waveSpeeds[0];
 
-#ifdef GPUOffloadingOff
+#if !defined(WITH_GPU)
   // Wave speed of the 1st wave family should be less than the speed of the 2nd wave family.
   assertion(waveSpeeds[0] < waveSpeeds[1]);
   assertion(std::fabs(deltaLambda) > 0); // Make sure we do not divide by 0
@@ -205,7 +205,7 @@ fWave = r"""
   // Compute maximum wave speed (-> CFL-condition)
   const double maxWaveSpeed = std::fmax(std::fabs(waveSpeeds[0]), std::fabs(waveSpeeds[1]));
 
-#ifdef GPUOffloadingOff
+#if !defined(WITH_GPU)
   assertion(!std::isnan(hUpdateLeft));
   assertion(!std::isnan(hUpdateRight));
   assertion(!std::isnan(huUpdateLeft));
@@ -214,8 +214,8 @@ fWave = r"""
 #endif
 
   // Set net-updates
-  FL[s::h] = hUpdateLeft;
-  FR[s::h] = hUpdateRight;
+  FL[Shortcuts::h] = hUpdateLeft;
+  FR[Shortcuts::h] = hUpdateRight;
   FL[normal + 1] = huUpdateLeft;
   FR[normal + 1] = huUpdateRight;
 

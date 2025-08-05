@@ -6,7 +6,7 @@ void exahype2::fv::projectValuesOntoParticle_piecewiseConstant(
   const peano4::datamanagement::CellMarker& marker,
   int                                       voxelsPerAxis,
   int                                       unknownsPerVoxel,
-  const double* __restrict__ Q,
+  const double* NOALIAS Q,
   Particle& particle
 ) {
   internal::projectValuesOntoParticle_piecewiseConstant<
@@ -20,7 +20,7 @@ void exahype2::fv::projectValuesOntoParticle_piecewiseLinear(
   const peano4::datamanagement::CellMarker& marker,
   int                                       voxelsPerAxis,
   int                                       unknownsPerVoxel,
-  const double* __restrict__ Q,
+  const double* NOALIAS Q,
   Particle& particle
 ) {
   internal::projectValuesOntoParticle_piecewiseLinear<
@@ -34,7 +34,7 @@ void exahype2::fv::internal::projectValuesOntoParticle_piecewiseConstant(
   const peano4::datamanagement::CellMarker& marker,
   int                                       voxelsPerAxis,
   int                                       unknownsPerVoxel,
-  const double* __restrict__ Q,
+  const double* NOALIAS Q,
   Particle& particle,
   int       destinationIndex
 ) {
@@ -59,7 +59,7 @@ void exahype2::fv::internal::projectValuesOntoParticle_piecewiseLinear(
   const peano4::datamanagement::CellMarker& marker,
   int                                       voxelsPerAxis,
   int                                       unknownsPerVoxel,
-  const double* __restrict__ Q,
+  const double* NOALIAS Q,
   Particle& particle,
   int       destinationIndex
 ) {
@@ -81,22 +81,22 @@ void exahype2::fv::internal::projectValuesOntoParticle_piecewiseLinear(
 
 template <typename Particle>
 void exahype2::fv::internal::projectValuesOntoParticle_piecewiseConstant(
-  const peano4::datamanagement::CellMarker& marker,
-  int                                       voxelsPerAxis,
-  int                                       unknownsPerVoxel,
-  const double* __restrict__ Q,
-  Particle& particle,
-  int       destinationIndex
+  const peano4::datamanagement::CellMarker& /*marker*/,
+  int                                       /*voxelsPerAxis*/,
+  int                                       /*unknownsPerVoxel*/,
+  const double* NOALIAS /*Q*/,
+  Particle& /*particle*/,
+  int       /*destinationIndex*/
 ) {}
 
 template <typename Particle>
 void exahype2::fv::internal::projectValuesOntoParticle_piecewiseLinear(
-  const peano4::datamanagement::CellMarker& marker,
-  int                                       voxelsPerAxis,
-  int                                       unknownsPerVoxel,
-  const double* __restrict__ Q,
-  Particle& particle,
-  int       destinationIndex
+  const peano4::datamanagement::CellMarker& /*marker*/,
+  int                                       /*voxelsPerAxis*/,
+  int                                       /*unknownsPerVoxel*/,
+  const double* NOALIAS /*Q*/,
+  Particle& /*particle*/,
+  int       /*destinationIndex*/
 ) {}
 
 template <int SourceIndex, int DestIndex, typename Particle>
@@ -104,7 +104,7 @@ void exahype2::fv::projectValueOntoParticle_piecewiseConstant(
   const peano4::datamanagement::CellMarker& marker,
   int                                       voxelsPerAxis,
   int                                       unknownsPerVoxel,
-  const double* __restrict__ Q,
+  const double* NOALIAS Q,
   Particle& particle
 ) {
   particle.setData(
@@ -125,7 +125,7 @@ void exahype2::fv::projectAllValuesOntoParticle_piecewiseConstant(
   const peano4::datamanagement::CellMarker& marker,
   int                                       voxelsPerAxis,
   int                                       unknownsPerVoxel,
-  const double* __restrict__ Q,
+  const double* NOALIAS Q,
   Particle& particle
 ) {
   for (int unknown = 0; unknown < unknownsPerVoxel; unknown++) {
@@ -141,7 +141,7 @@ void exahype2::fv::projectValueOntoParticle_piecewiseLinear(
   const peano4::datamanagement::CellMarker& marker,
   int                                       voxelsPerAxis,
   int                                       unknownsPerVoxel,
-  const double* __restrict__ Q,
+  const double* NOALIAS Q,
   Particle& particle
 ) {
   particle.setData(DestIndex) = internal::projectValueOntoParticle_piecewiseLinear(marker, voxelsPerAxis, unknownsPerVoxel, Q, particle.getX(), SourceIndex);
@@ -152,7 +152,7 @@ void exahype2::fv::projectAllValuesOntoParticle_piecewiseLinear(
   const peano4::datamanagement::CellMarker& marker,
   int                                       voxelsPerAxis,
   int                                       unknownsPerVoxel,
-  const double* __restrict__ Q,
+  const double* NOALIAS Q,
   Particle& particle
 ) {
   for (int unknown = 0; unknown < unknownsPerVoxel; unknown++) {
@@ -168,10 +168,10 @@ void exahype2::fv::projectAllValuesOntoParticle_piecewiseLinear_explicit_Euler(
   const peano4::datamanagement::CellMarker& marker,
   int                                       voxelsPerAxis,
   int                                       unknownsPerVoxel,
-  const double* __restrict__ Q,
+  const double* NOALIAS Q,
   double                                timeStepSize,
-  tarch::la::Vector<Dimensions, int>    indices,
-  tarch::la::Vector<Dimensions, double> factors,
+  tarch::la::Vector<DIMENSIONS, int>    indices,
+  tarch::la::Vector<DIMENSIONS, double> factors,
   Particle&                             particle
 ) {
   for (int unknown = 0; unknown < unknownsPerVoxel; unknown++) {
@@ -189,10 +189,10 @@ void exahype2::fv::updateParticleState(
   const peano4::datamanagement::CellMarker& marker,
   int                                       voxelsPerAxis,
   int                                       unknownsPerVoxel,
-  const double* __restrict__ Q,
-  tarch::la::Vector<Dimensions, double> DomainSize,
-  tarch::la::Vector<Dimensions, double> DomainOffset,
-  tarch::la::Vector<Dimensions, double> PeriodicBC
+  const double* NOALIAS Q,
+  tarch::la::Vector<DIMENSIONS, double> DomainSize,
+  tarch::la::Vector<DIMENSIONS, double> DomainOffset,
+  tarch::la::Vector<DIMENSIONS, double> PeriodicBC
 ) {
   // 🔹 Step 1: Interpolation (Store values directly in the particle)
   projectValuesOntoParticle_piecewiseLinear<
@@ -205,7 +205,7 @@ void exahype2::fv::updateParticleState(
   particle.setData(6, -9.81);
 
   // 🔹 Step 3: Perform Integration
-  tarch::la::Vector<Dimensions, double> newPosition;
+  tarch::la::Vector<DIMENSIONS, double> newPosition;
 
   newPosition = explicitEulerIntegration(particle, timeStepSize);
 
@@ -219,10 +219,10 @@ void exahype2::fv::updateParticleState(
 }
 
 template <typename Particle>
-tarch::la::Vector<Dimensions, double> exahype2::fv::explicitEulerIntegration(Particle& particle, double timeStepSize) {
-  tarch::la::Vector<Dimensions, double> newPosition;
+tarch::la::Vector<DIMENSIONS, double> exahype2::fv::explicitEulerIntegration(Particle& particle, double timeStepSize) {
+  tarch::la::Vector<DIMENSIONS, double> newPosition;
   // Set initial acceleration for testing purposes
-  for (int d = 0; d < Dimensions; ++d) {
+  for (int d = 0; d < DIMENSIONS; ++d) {
     double velocity     = particle.getData(3 + d);
     double acceleration = particle.getData(5 + d);
     velocity += acceleration * timeStepSize; // Update velocity
@@ -239,11 +239,11 @@ tarch::la::Vector<Dimensions, double> exahype2::fv::explicitEulerIntegration(Par
 template <typename Particle>
 void exahype2::fv::handleBoundaryCollisions(
   Particle&                              particle,
-  tarch::la::Vector<Dimensions, double>& newPosition,
-  tarch::la::Vector<Dimensions, double>  DomainSize,
-  tarch::la::Vector<Dimensions, double>  DomainOffset
+  tarch::la::Vector<DIMENSIONS, double>& newPosition,
+  tarch::la::Vector<DIMENSIONS, double>  DomainSize,
+  tarch::la::Vector<DIMENSIONS, double>  DomainOffset
 ) {
-  for (int d = 0; d < Dimensions; d++) {
+  for (int d = 0; d < DIMENSIONS; d++) {
     double lowerBound = DomainOffset[d];
     double upperBound = DomainOffset[d] + DomainSize[d];
 

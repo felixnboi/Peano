@@ -117,10 +117,10 @@ def refinement_criterion():
   return """
   auto result = ::exahype2::RefinementCommand::Keep;
 
-  tarch::la::Vector<Dimensions, double> sourceLocation = {
+  tarch::la::Vector<DIMENSIONS, double> sourceLocation = {
     pointSourceLocation[0][0],
     pointSourceLocation[0][1],
-    #if Dimensions == 3
+    #if DIMENSIONS == 3
     pointSourceLocation[0][2]
     #endif
   };
@@ -155,7 +155,7 @@ def init_point_source():
 
 def riemann_solver():
   return """
-  Numerics::riemannSolver<VariableShortcutselastic, {{CORRECTOR_COMPUTATION_PRECISION}}, Order+1, NumberOfUnknowns, NumberOfUnknowns+NumberOfAuxiliaryVariables, 1>(
+  Numerics::riemannSolver<VariableShortcuts{{SOLVER_NAME}}, {{CORRECTOR_COMPUTATION_PRECISION}}, Order+1, NumberOfUnknowns, NumberOfUnknowns+NumberOfAuxiliaryVariables, 1>(
     FL, FR, QL, QR, dt, direction, isBoundaryFace, faceIndex
   );
 """

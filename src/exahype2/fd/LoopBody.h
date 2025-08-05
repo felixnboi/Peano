@@ -29,44 +29,44 @@ namespace exahype2 {
       );
 
       namespace internal {
-        #if defined(SharedOMP) and ((!defined(__INTEL_LLVM_COMPILER) and !defined(__clang__) and !defined(__GNUC__)) or !defined(GPUOffloadingOMP))
+        #if defined(WITH_OPENMP) and ((!defined(__INTEL_LLVM_COMPILER) and !defined(__clang__) and !defined(__GNUC__)) or !defined(WITH_GPU_OMP_TARGET))
         #pragma omp declare simd
         #endif
-        #if defined(GPUOffloadingOMP)
+        #if defined(WITH_GPU_OMP_TARGET)
         #pragma omp declare target
         #endif
         template <class QInEnumeratorType, class QOutEnumeratorType>
         static void copySolution_LoopBody(
-          const double* __restrict__                QIn,
+          const double* NOALIAS                QIn,
           const QInEnumeratorType&                  QInEnumerator,
           int                                       patchIndex,
-          const tarch::la::Vector<Dimensions,int>&  volumeIndex,
+          const tarch::la::Vector<DIMENSIONS,int>&  volumeIndex,
           int                                       unknown,
-          double* __restrict__                      QOut,
+          double* NOALIAS                      QOut,
           const QOutEnumeratorType&                 QOutEnumerator
-        ) InlineMethod;
-        #if defined(GPUOffloadingOMP)
+        );
+        #if defined(WITH_GPU_OMP_TARGET)
         #pragma omp end declare target
         #endif
 
         /**
          * The complicated way to write =0.
          */
-        #if defined(SharedOMP) and ((!defined(__INTEL_LLVM_COMPILER) and !defined(__clang__) and !defined(__GNUC__)) or !defined(GPUOffloadingOMP))
+        #if defined(WITH_OPENMP) and ((!defined(__INTEL_LLVM_COMPILER) and !defined(__clang__) and !defined(__GNUC__)) or !defined(WITH_GPU_OMP_TARGET))
         #pragma omp declare simd
         #endif
-        #if defined(GPUOffloadingOMP)
+        #if defined(WITH_GPU_OMP_TARGET)
         #pragma omp declare target
         #endif
         template <class QOutEnumeratorType>
         static void clearSolution_LoopBody(
           int                                       patchIndex,
-          const tarch::la::Vector<Dimensions,int>&  volumeIndex,
+          const tarch::la::Vector<DIMENSIONS,int>&  volumeIndex,
           int                                       unknown,
-          double* __restrict__                      QOut,
+          double* NOALIAS                      QOut,
           const QOutEnumeratorType&                 QOutEnumerator
-        ) InlineMethod;
-        #if defined(GPUOffloadingOMP)
+        );
+        #if defined(WITH_GPU_OMP_TARGET)
         #pragma omp end declare target
         #endif
 
@@ -94,18 +94,18 @@ namespace exahype2 {
          */
         template <class QInEnumeratorType, class QOutEnumeratorType>
         static void addAlgebraicSourceTerm_LoopBody(
-          const double* __restrict__                   QIn,
+          const double* NOALIAS                   QIn,
           const QInEnumeratorType&                     QInEnumerator,
           exahype2::fd::Source                         AlgebraicSource,
-          const tarch::la::Vector<Dimensions,double>&  patchCentre,
-          const tarch::la::Vector<Dimensions,double>&  patchSize,
+          const tarch::la::Vector<DIMENSIONS,double>&  patchCentre,
+          const tarch::la::Vector<DIMENSIONS,double>&  patchSize,
           int                                          patchIndex,
-          const tarch::la::Vector<Dimensions,int>&     volumeIndex,
+          const tarch::la::Vector<DIMENSIONS,int>&     volumeIndex,
           double                                       t,
           double                                       dt,
-          double* __restrict__                         QOut,
+          double* NOALIAS                         QOut,
           const QOutEnumeratorType&                    QOutEnumerator
-        ) InlineMethod;
+        );
 
         /**
          * Overloaded version which uses static invocation instead of a
@@ -113,93 +113,93 @@ namespace exahype2 {
          */
         template <typename Solver, class QInEnumeratorType, class QOutEnumeratorType>
         static void addAlgebraicSourceTerm_LoopBody(
-          const double* __restrict__                   QIn,
+          const double* NOALIAS                   QIn,
           const QInEnumeratorType&                     QInEnumerator,
-          const tarch::la::Vector<Dimensions,double>&  patchCentre,
-          const tarch::la::Vector<Dimensions,double>&  patchSize,
+          const tarch::la::Vector<DIMENSIONS,double>&  patchCentre,
+          const tarch::la::Vector<DIMENSIONS,double>&  patchSize,
           int                                          patchIndex,
-          const tarch::la::Vector<Dimensions,int>&     volumeIndex,
+          const tarch::la::Vector<DIMENSIONS,int>&     volumeIndex,
           double                                       t,
           double                                       dt,
-          double* __restrict__                         QOut,
+          double* NOALIAS                         QOut,
           const QOutEnumeratorType&                    QOutEnumerator
-        ) InlineMethod;
+        );
 
         /**
          * Specialised version.
          */
         template <typename Solver>
         static void addAlgebraicSourceTerm_LoopBody(
-          const double* __restrict__                   QIn,
+          const double* NOALIAS                   QIn,
           const exahype2::enumerator::AoSLexicographicEnumerator& QInEnumerator,
-          const tarch::la::Vector<Dimensions,double>&  patchCentre,
-          const tarch::la::Vector<Dimensions,double>&  patchSize,
+          const tarch::la::Vector<DIMENSIONS,double>&  patchCentre,
+          const tarch::la::Vector<DIMENSIONS,double>&  patchSize,
           int                                          patchIndex,
-          const tarch::la::Vector<Dimensions,int>&     volumeIndex,
+          const tarch::la::Vector<DIMENSIONS,int>&     volumeIndex,
           double                                       t,
           double                                       dt,
-          double* __restrict__                         QOut,
+          double* NOALIAS                         QOut,
           const exahype2::enumerator::AoSLexicographicEnumerator& QOutEnumerator
-        ) InlineMethod;
+        );
 
         template <class QOutEnumeratorType>
-        static double reduceMaxEigenvalue_LoopBody(
-          const double* __restrict__                   QOut,
+        inline static double reduceMaxEigenvalue_LoopBody(
+          const double* NOALIAS                   QOut,
           const QOutEnumeratorType&                    QOutEnumerator,
           exahype2::fd::MaxEigenvalue                  maxEigenvalue,
-          const tarch::la::Vector<Dimensions,double>&  patchCentre,
-          const tarch::la::Vector<Dimensions,double>&  patchSize,
+          const tarch::la::Vector<DIMENSIONS,double>&  patchCentre,
+          const tarch::la::Vector<DIMENSIONS,double>&  patchSize,
           int                                          patchIndex,
-          const tarch::la::Vector<Dimensions,int>&     volumeIndex,
+          const tarch::la::Vector<DIMENSIONS,int>&     volumeIndex,
           double                                       t,
           double                                       dt
-        ) InlineMethod;
-
-        /**
-         * Specialisation without the gather.
-         */
-        template <>
-        double reduceMaxEigenvalue_LoopBody(
-          const double* __restrict__                   QOut,
-          const exahype2::enumerator::AoSLexicographicEnumerator& QOutEnumerator,
-          exahype2::fd::MaxEigenvalue                  maxEigenvalue,
-          const tarch::la::Vector<Dimensions,double>&  patchCentre,
-          const tarch::la::Vector<Dimensions,double>&  patchSize,
-          int                                          patchIndex,
-          const tarch::la::Vector<Dimensions,int>&     volumeIndex,
-          double                                       t,
-          double                                       dt
-        ) InlineMethod;
+        );
 
         /**
          * Overloaded version with static function calls.
          */
         template <typename Solver, class QOutEnumeratorType>
-        static double reduceMaxEigenvalue_LoopBody(
-          const double* __restrict__                   QOut,
+        inline static double reduceMaxEigenvalue_LoopBody(
+          const double* NOALIAS                   QOut,
           const QOutEnumeratorType&                    QOutEnumerator,
-          const tarch::la::Vector<Dimensions,double>&  patchCentre,
-          const tarch::la::Vector<Dimensions,double>&  patchSize,
+          const tarch::la::Vector<DIMENSIONS,double>&  patchCentre,
+          const tarch::la::Vector<DIMENSIONS,double>&  patchSize,
           int                                          patchIndex,
-          const tarch::la::Vector<Dimensions,int>&     volumeIndex,
+          const tarch::la::Vector<DIMENSIONS,int>&     volumeIndex,
           double                                       t,
           double                                       dt
-        ) InlineMethod;
+        );
 
         /**
          * Overloaded version with static function calls.
          */
         template <typename Solver>
         static double reduceMaxEigenvalue_LoopBody(
-          const double* __restrict__                   QOut,
+          const double* NOALIAS                   QOut,
           const exahype2::enumerator::AoSLexicographicEnumerator& QOutEnumerator,
-          const tarch::la::Vector<Dimensions,double>&  patchCentre,
-          const tarch::la::Vector<Dimensions,double>&  patchSize,
+          const tarch::la::Vector<DIMENSIONS,double>&  patchCentre,
+          const tarch::la::Vector<DIMENSIONS,double>&  patchSize,
           int                                          patchIndex,
-          const tarch::la::Vector<Dimensions,int>&     volumeIndex,
+          const tarch::la::Vector<DIMENSIONS,int>&     volumeIndex,
           double                                       t,
           double                                       dt
-        ) InlineMethod;
+        );
+
+        /**
+         * Specialisation without the gather.
+         */
+        template <>
+        inline double reduceMaxEigenvalue_LoopBody(
+          const double* NOALIAS                   QOut,
+          const exahype2::enumerator::AoSLexicographicEnumerator& QOutEnumerator,
+          exahype2::fd::MaxEigenvalue                  maxEigenvalue,
+          const tarch::la::Vector<DIMENSIONS,double>&  patchCentre,
+          const tarch::la::Vector<DIMENSIONS,double>&  patchSize,
+          int                                          patchIndex,
+          const tarch::la::Vector<DIMENSIONS,int>&     volumeIndex,
+          double                                       t,
+          double                                       dt
+        );
       }
     }
 }

@@ -39,7 +39,7 @@ void   peano4::parallel::StartTraversalMessage::setStepIdentifier(int value) {
 
 
 
-#ifdef Parallel
+#ifdef WITH_MPI
 
 #if !defined(__MPI_ATTRIBUTES_LANGUAGE_EXTENSION__)
 MPI_Datatype peano4::parallel::StartTraversalMessage::Datatype = MPI_DATATYPE_NULL;
@@ -53,7 +53,7 @@ MPI_Datatype peano4::parallel::StartTraversalMessage::getForkDatatype() {
 
 
 [[clang::map_mpi_datatype]]
-MPI_Datatype peano4::parallel::StartTraversalMessage::getGlobalCommunciationDatatype() {
+MPI_Datatype peano4::parallel::StartTraversalMessage::getGlobalCommunicationDatatype() {
   return Datatype;
 }
 
@@ -86,7 +86,7 @@ void peano4::parallel::StartTraversalMessage::freeForkDatatype() {
 
 
 [[clang::map_mpi_datatype]]
-void peano4::parallel::StartTraversalMessage::freeGlobalCommunciationDatatype() {
+void peano4::parallel::StartTraversalMessage::freeGlobalCommunicationDatatype() {
   if (Datatype != MPI_DATATYPE_NULL){
     MPI_Type_free(&Datatype);
     Datatype = MPI_DATATYPE_NULL;
@@ -175,7 +175,7 @@ void peano4::parallel::StartTraversalMessage::initDatatype() {
   getJoinDatatype();
   getBoundaryExchangeDatatype();
   getMultiscaleDataExchangeDatatype();
-  getGlobalCommunciationDatatype();
+  getGlobalCommunicationDatatype();
   #endif
 }
 
@@ -186,7 +186,7 @@ void peano4::parallel::StartTraversalMessage::shutdownDatatype() {
   freeJoinDatatype();
   freeBoundaryExchangeDatatype();
   freeMultiscaleDataExchangeDatatype();
-  freeGlobalCommunciationDatatype();
+  freeGlobalCommunicationDatatype();
   #else
   MPI_Datatype type = Datatype;
   MPI_Type_free( &type );
@@ -248,7 +248,7 @@ void peano4::parallel::StartTraversalMessage::receive(
 }
 #endif
 
-#ifdef Parallel
+#ifdef WITH_MPI
 void peano4::parallel::StartTraversalMessage::sendAndPollDanglingMessages(const peano4::parallel::StartTraversalMessage& message, int destination, int tag, MPI_Comm communicator ) {
   peano4::parallel::StartTraversalMessage::send(
     message, destination, tag,

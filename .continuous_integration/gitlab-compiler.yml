@@ -1,0 +1,143 @@
+# To avoid having to repeat hard links to e.g. the containers everywhere, we make them
+# available with this include statement
+include:
+  - .continuous_integration/templates/variables.yml
+
+########################################################
+# Define one sub-pipeline per toolchain:
+########################################################
+
+GCC:
+  extends: .Variables
+  stage: Compiler
+  variables:
+    CC: "gcc"
+    CXX: "g++"
+    IMAGE_TAG: "${IMAGE_GCC}"
+    CONFIGURATION_OPTIONS: "${CONFIGURATION_OPTIONS} \
+                            -DWITH_MULTITHREADING=no \
+                            -DWITH_MPI=OFF"
+  trigger:
+    include:
+      - .continuous_integration/gitlab-jobs.yml
+    strategy: depend
+
+GCC_SharedOMP_MPI:
+  extends: .Variables
+  stage: Compiler
+  variables:
+    CC: "gcc"
+    CXX: "g++"
+    IMAGE_TAG: "${IMAGE_GCC}"
+    CONFIGURATION_OPTIONS: "${CONFIGURATION_OPTIONS} \
+                            -DWITH_MULTITHREADING=omp \
+                            -DWITH_MPI=ON"
+  trigger:
+    include:
+      - .continuous_integration/gitlab-jobs.yml
+    strategy: depend
+
+Intel:
+  extends: .Variables
+  stage: Compiler
+  variables:
+    CC: "icx"
+    CXX: "icpx"
+    IMAGE_TAG: "${IMAGE_INTEL}"
+    CONFIGURATION_OPTIONS: "${CONFIGURATION_OPTIONS} \
+                            -DWITH_MULTITHREADING=no \
+                            -DWITH_MPI=OFF"
+  trigger:
+    include:
+      - .continuous_integration/gitlab-jobs.yml
+    strategy: depend
+
+Intel_SharedOMP_MPI:
+  extends: .Variables
+  stage: Compiler
+  variables:
+    CC: "icx"
+    CXX: "icpx"
+    IMAGE_TAG: "${IMAGE_INTEL}"
+    CONFIGURATION_OPTIONS: "${CONFIGURATION_OPTIONS} \
+                            -DWITH_MULTITHREADING=omp \
+                            -DWITH_MPI=ON"
+  trigger:
+    include:
+      - .continuous_integration/gitlab-jobs.yml
+    strategy: depend
+
+LLVM:
+  extends: .Variables
+  stage: Compiler
+  variables:
+    CC: "clang"
+    CXX: "clang++"
+    IMAGE_TAG: "${IMAGE_LLVM}"
+    CONFIGURATION_OPTIONS: "${CONFIGURATION_OPTIONS} \
+                            -DWITH_MULTITHREADING=no \
+                            -DWITH_MPI=OFF"
+  trigger:
+    include:
+      - .continuous_integration/gitlab-jobs.yml
+    strategy: depend
+
+LLVM_SharedOMP_MPI:
+  extends: .Variables
+  stage: Compiler
+  variables:
+    CC: "clang"
+    CXX: "clang++"
+    IMAGE_TAG: "${IMAGE_LLVM}"
+    CONFIGURATION_OPTIONS: "${CONFIGURATION_OPTIONS} \
+                            -DWITH_MULTITHREADING=omp \
+                            -DWITH_MPI=ON"
+  trigger:
+    include:
+      - .continuous_integration/gitlab-jobs.yml
+    strategy: depend
+
+NVIDIA:
+  extends: .Variables
+  stage: Compiler
+  variables:
+    CC: "nvc"
+    CXX: "nvc++"
+    IMAGE_TAG: "${IMAGE_NVIDIA}"
+    CONFIGURATION_OPTIONS: "${CONFIGURATION_OPTIONS} \
+                            -DWITH_MULTITHREADING=no \
+                            -DWITH_MPI=OFF"
+  trigger:
+    include:
+      - .continuous_integration/gitlab-jobs.yml
+    strategy: depend
+
+NVIDIA_SharedOMP_MPI:
+  extends: .Variables
+  stage: Compiler
+  variables:
+    CC: "nvc"
+    CXX: "nvc++"
+    IMAGE_TAG: "${IMAGE_NVIDIA}"
+    CONFIGURATION_OPTIONS: "${CONFIGURATION_OPTIONS} \
+                            -DWITH_MULTITHREADING=omp \
+                            -DWITH_MPI=ON"
+  trigger:
+    include:
+      - .continuous_integration/gitlab-jobs.yml
+    strategy: depend
+
+AMD:
+  extends: .Variables
+  stage: Compiler
+  variables:
+    CC: "amdclang"
+    CXX: "amdclang++"
+    IMAGE_TAG: "${IMAGE_AMD}"
+    CONFIGURATION_OPTIONS: "${CONFIGURATION_OPTIONS} \
+                            -DWITH_MULTITHREADING=no \
+                            -DWITH_MPI=OFF"
+  trigger:
+    include:
+      - .continuous_integration/gitlab-jobs.yml
+    strategy: depend

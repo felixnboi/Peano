@@ -3,8 +3,6 @@
 #include "tarch/Assertions.h"
 #include "tarch/multicore/Core.h"
 
-#include "config.h"
-
 #include "tarch/logging/LogFilter.h"
 #include "tarch/logging/CommandLineLogger.h"
 
@@ -32,7 +30,7 @@
  * For the machine name. If it doesn't work, switch it off in the file
  * CompilerSpecificSettings.h.
  */
-#ifdef CompilerHasUTSName
+#ifdef COMPILER_HAS_UTS_NAME
 #include <sys/utsname.h>
 #endif
 
@@ -51,7 +49,7 @@ tarch::logging::Log::Log(const std::string& className):
 
 tarch::logging::Log::~Log() {}
 
-#if PeanoDebug>=4
+#if PEANO_DEBUG>=4
 void tarch::logging::Log::debug(const std::string& methodName, Message message) {
   if (LogFilter::getInstance().writeDebug( _className )) {
     UseLogService::getInstance().debug(getTimeStamp(),tarch::mpi::Rank::getInstance().getRank(),tarch::multicore::Core::getInstance().getCoreNumber(),getTraceInformation(methodName),message());
@@ -75,7 +73,7 @@ void tarch::logging::Log::error(const std::string& methodName, Message message) 
   UseLogService::getInstance().error(getTimeStamp(),tarch::mpi::Rank::getInstance().getRank(),tarch::multicore::Core::getInstance().getCoreNumber(),getTraceInformation(methodName),message());
 }
 
-#if PeanoDebug>=1
+#if PEANO_DEBUG>=1
 void tarch::logging::Log::traceIn(const std::string& methodName, Message message) {
   if (LogFilter::getInstance().writeTrace( _className )) {
     UseLogService::getInstance().traceIn(getTimeStamp(),tarch::mpi::Rank::getInstance().getRank(),tarch::multicore::Core::getInstance().getCoreNumber(),getTraceInformation(methodName),message());
@@ -100,21 +98,21 @@ void tarch::logging::Log::indent( bool indent, const std::string& trace, Message
 std::string tarch::logging::Log::getMachineInformation() {
   std::ostringstream message;
 
-  #ifdef CompilerHasUTSName
+  #ifdef COMPILER_HAS_UTS_NAME
   utsname* utsdata = new utsname();
   assertion( utsdata!=NULL );
   uname(utsdata);
 
   message << "[" << utsdata->nodename << "]";
 
-  #ifdef Parallel
+  #ifdef WITH_MPI
   message << ",";
   #endif
 
   delete utsdata;
   #endif
 
-  #ifdef Parallel
+  #ifdef WITH_MPI
   if (tarch::mpi::Rank::getInstance().isInitialised()) {
     message << "rank:" << tarch::mpi::Rank::getInstance().getRank();
   } else {

@@ -2,7 +2,7 @@
 // use, please see the copyright notice at www.peano-framework.org
 #include "PeanoHDF5FileWriter.h"
 
-#ifdef UseHDF5
+#ifdef WITH_HDF5
 
 #include "tarch/Assertions.h"
 #include "tarch/mpi/Lock.h"
@@ -18,7 +18,6 @@ tarch::logging::Log tarch::plotter::griddata::blockstructured::PeanoHDF5FileWrit
 );
 
 void tarch::plotter::griddata::blockstructured::PeanoHDF5FileWriter::removeClosingTags(bool removeTemporalGrid) {
-
   std::fstream in(_xmfFile, std::ios::in | std::ios::out | std::ios::binary);
   if (!in.is_open()) {
     logWarning("removeClosingTags()", "Could not open " + _xmfFile);
@@ -34,7 +33,7 @@ void tarch::plotter::griddata::blockstructured::PeanoHDF5FileWriter::removeClosi
   }
 
   // Choose how much to read from the end of the file, big enough to include all closing tags
-  constexpr std::streamsize bufferSize = 200;
+  static const std::streampos bufferSize = 200;
 
   // This is the relative reading position. If file size is smaller than bufferSize, we start from reading at the
   // beginning. If file size is bigger than bufferSize, for example 1500. We start reading at fileSize-bufferSize =
@@ -88,8 +87,8 @@ void tarch::plotter::griddata::blockstructured::PeanoHDF5FileWriter::removeClosi
   // When we truncate the file to the newFileSize, we essentially leave out the closing tags from the end of the file,
   // removing them. With this approach, we do not have to rewrite the entire file
   try {
-    std::filesystem::resize_file(_xmfFile, newFileSize);
-  } catch (const std::filesystem::filesystem_error& e) {
+    fs::resize_file(_xmfFile, newFileSize);
+  } catch (const fs::filesystem_error& e) {
     logWarning("removeClosingTags()", "Failed to truncate file: " + std::string(e.what()));
     return;
   }
@@ -163,10 +162,10 @@ tarch::plotter::griddata::blockstructured::PeanoHDF5FileWriter::PeanoHDF5FileWri
 ):
   _hdf5FileName(hdf5FileName),
   _xmfFile(xmfFileName),
+  _hasMapping(false),
   _writtenToFile(false),
   _noIndexFileModeOff(true),
   _dimensions(dimension),
-  _hasMapping(false),
   _patchCounter(0) {
 
   assertion(dimension >= 2);
@@ -216,7 +215,7 @@ tarch::plotter::griddata::blockstructured::PeanoHDF5FileWriter::PeanoHDF5FileWri
     break;
 
   case IndexFileMode::AppendNewData:
-    if (not std::filesystem::exists(_xmfFile)) {
+    if (not fs::exists(_xmfFile)) {
       logInfo("PeanoHDF5FileWriter()", "No XMF file " << _xmfFile << " found. Create new one");
       createEmptyXMFFile(0.0);
     } else {
@@ -248,7 +247,7 @@ tarch::plotter::griddata::blockstructured::PeanoHDF5FileWriter::PeanoHDF5FileWri
             << timeStamp << " smaller than current timestep: " << currentTimeVal
             << ". Removing contents of XMF and continuing simulation with " << timeStamp
         );
-        std::filesystem::remove(_xmfFile);
+        fs::remove(_xmfFile);
         clear();
         createEmptyXMFFile(timeStamp);
       } else {
@@ -426,6 +425,8 @@ std::vector<double> tarch::plotter::griddata::blockstructured::PeanoHDF5FileWrit
   } catch (std::exception& e) {
     logError("readMapping()", "File " << _hdf5FileName << " could not be opened: " << e.what());
   }
+
+  return std::vector<double>();
 }
 
 std::pair<double, double> tarch::plotter::griddata::blockstructured::PeanoHDF5FileWriter::readOffsetAndSize2(
@@ -439,6 +440,8 @@ std::pair<double, double> tarch::plotter::griddata::blockstructured::PeanoHDF5Fi
   } catch (std::exception& e) {
     logError("readOffsetAndSize2()", "File " << _hdf5FileName << " could not be opened: " << e.what());
   }
+
+  return std::pair<double, double>();
 }
 
 std::tuple<double, double, double> tarch::plotter::griddata::blockstructured::PeanoHDF5FileWriter::readOffsetAndSize3(
@@ -452,6 +455,8 @@ std::tuple<double, double, double> tarch::plotter::griddata::blockstructured::Pe
   } catch (std::exception& e) {
     logError("readOffsetAndSize3()", "File " << _hdf5FileName << " could not be opened: " << e.what());
   }
+
+  return std::tuple<double, double, double>();
 }
 
 bool tarch::plotter::griddata::blockstructured::PeanoHDF5FileWriter::writeToFile() {
@@ -552,21 +557,21 @@ bool tarch::plotter::griddata::blockstructured::PeanoHDF5FileWriter::writeToFile
 
             _xmfFileOut << "        <Grid Name=\"Patch_" << patchIndex << "\" GridType=\"Uniform\">\n";
 
-            // 2DSMesh => Dimensions="dimsY dimsX"
+            // 2DSMesh => DIMENSIONS="dimsY dimsX"
             _xmfFileOut
-              << "          <Topology TopologyType=\"2DSMesh\" Dimensions=\"" << dimsY << " " << dimsX << "\"/>\n";
+              << "          <Topology TopologyType=\"2DSMesh\" DIMENSIONS=\"" << dimsY << " " << dimsX << "\"/>\n";
 
             // X array
             _xmfFileOut << "          <Geometry GeometryType=\"X_Y\">\n";
             _xmfFileOut
-              << "            <DataItem Dimensions=\"" << dimsY << " " << dimsX
+              << "            <DataItem DIMENSIONS=\"" << dimsY << " " << dimsX
               << "\" NumberType=\"Float\" Precision=\"8\" Format=\"XML\">\n";
             _xmfFileOut << Xarray.str();
             _xmfFileOut << "            </DataItem>\n";
 
             // Y array
             _xmfFileOut
-              << "            <DataItem Dimensions=\"" << dimsY << " " << dimsX
+              << "            <DataItem DIMENSIONS=\"" << dimsY << " " << dimsX
               << "\" NumberType=\"Float\" Precision=\"8\" Format=\"XML\">\n";
             _xmfFileOut << Yarray.str();
             _xmfFileOut << "            </DataItem>\n";
@@ -602,28 +607,28 @@ bool tarch::plotter::griddata::blockstructured::PeanoHDF5FileWriter::writeToFile
             _xmfFileOut << "        <Grid Name=\"Patch_" << patchIndex << "\" GridType=\"Uniform\">\n";
 
             _xmfFileOut
-              << "          <Topology TopologyType=\"3DSMesh\" Dimensions=\"" << dimsZ << " " << dimsY << " " << dimsX
+              << "          <Topology TopologyType=\"3DSMesh\" DIMENSIONS=\"" << dimsZ << " " << dimsY << " " << dimsX
               << "\"/>\n";
 
             _xmfFileOut << "          <Geometry GeometryType=\"X_Y_Z\">\n";
 
             // X array
             _xmfFileOut
-              << "            <DataItem Dimensions=\"" << dimsZ << " " << dimsY << " " << dimsX
+              << "            <DataItem DIMENSIONS=\"" << dimsZ << " " << dimsY << " " << dimsX
               << "\" NumberType=\"Float\" Precision=\"8\" Format=\"XML\">\n";
             _xmfFileOut << Xarray.str();
             _xmfFileOut << "            </DataItem>\n";
 
             // Y array
             _xmfFileOut
-              << "            <DataItem Dimensions=\"" << dimsZ << " " << dimsY << " " << dimsX
+              << "            <DataItem DIMENSIONS=\"" << dimsZ << " " << dimsY << " " << dimsX
               << "\" NumberType=\"Float\" Precision=\"8\" Format=\"XML\">\n";
             _xmfFileOut << Yarray.str();
             _xmfFileOut << "            </DataItem>\n";
 
             // Z array
             _xmfFileOut
-              << "            <DataItem Dimensions=\"" << dimsZ << " " << dimsY << " " << dimsX
+              << "            <DataItem DIMENSIONS=\"" << dimsZ << " " << dimsY << " " << dimsX
               << "\" NumberType=\"Float\" Precision=\"8\" Format=\"XML\">\n";
             _xmfFileOut << Zarray.str();
             _xmfFileOut << "            </DataItem>\n";
@@ -642,15 +647,15 @@ bool tarch::plotter::griddata::blockstructured::PeanoHDF5FileWriter::writeToFile
             _xmfFileOut << "        <Grid Name=\"Patch_" << patchIndex << "\" GridType=\"Uniform\">\n";
 
             _xmfFileOut
-              << "          <Topology TopologyType=\"2DCoRectMesh\" Dimensions=\"" << dims << " " << dims << "\"/>\n";
+              << "          <Topology TopologyType=\"2DCoRectMesh\" DIMENSIONS=\"" << dims << " " << dims << "\"/>\n";
 
             // geometry: expected in order y,x by xdmf
             _xmfFileOut << "          <Geometry GeometryType=\"ORIGIN_DXDY\">\n";
             _xmfFileOut
-              << "            <DataItem Dimensions=\"2\" NumberType=\"Float\" Precision=\"8\" Format=\"XML\">"
+              << "            <DataItem DIMENSIONS=\"2\" NumberType=\"Float\" Precision=\"8\" Format=\"XML\">"
               << offsetY << " " << offsetX << "</DataItem>\n";
             _xmfFileOut
-              << "            <DataItem Dimensions=\"2\" NumberType=\"Float\" Precision=\"8\" Format=\"XML\">" << dy
+              << "            <DataItem DIMENSIONS=\"2\" NumberType=\"Float\" Precision=\"8\" Format=\"XML\">" << dy
               << " " << dx << "</DataItem>\n";
             _xmfFileOut << "          </Geometry>\n";
           } else if (_dimensions == 3) {
@@ -663,21 +668,21 @@ bool tarch::plotter::griddata::blockstructured::PeanoHDF5FileWriter::writeToFile
             _xmfFileOut << "        <Grid Name=\"Patch_" << patchIndex << "\" GridType=\"Uniform\">\n";
 
             _xmfFileOut
-              << "          <Topology TopologyType=\"3DCoRectMesh\" Dimensions=\"" << dims << " " << dims << " " << dims
+              << "          <Topology TopologyType=\"3DCoRectMesh\" DIMENSIONS=\"" << dims << " " << dims << " " << dims
               << "\"/>\n";
 
             _xmfFileOut << "          <Geometry GeometryType=\"ORIGIN_DXDYDZ\">\n";
             _xmfFileOut
-              << "            <DataItem Dimensions=\"3\" NumberType=\"Float\" Precision=\"8\" Format=\"XML\">"
+              << "            <DataItem DIMENSIONS=\"3\" NumberType=\"Float\" Precision=\"8\" Format=\"XML\">"
               << offsetZ << " " << offsetY << " " << offsetX << "</DataItem>\n";
             _xmfFileOut
-              << "            <DataItem Dimensions=\"3\" NumberType=\"Float\" Precision=\"8\" Format=\"XML\">" << dz
+              << "            <DataItem DIMENSIONS=\"3\" NumberType=\"Float\" Precision=\"8\" Format=\"XML\">" << dz
               << " " << dy << " " << dx << "</DataItem>\n";
             _xmfFileOut << "          </Geometry>\n";
           }
         }
 
-        std::filesystem::path file_path(_hdf5FileName);
+        fs::path file_path(_hdf5FileName);
         std::string           xmfRelativeName = file_path.filename().string();
 
         for (int unk = 0; unk < _numUnknowns; ++unk) {
@@ -690,11 +695,11 @@ bool tarch::plotter::griddata::blockstructured::PeanoHDF5FileWriter::writeToFile
 
           if (_dimensions == 2) {
             _xmfFileOut
-              << "            <DataItem Dimensions=\"" << _dofsPerAxis << " " << _dofsPerAxis
+              << "            <DataItem DIMENSIONS=\"" << _dofsPerAxis << " " << _dofsPerAxis
               << "\" NumberType=\"Float\" Precision=\"8\" Format=\"HDF\">\n";
           } else if (_dimensions == 3) {
             _xmfFileOut
-              << "            <DataItem Dimensions=\"" << _dofsPerAxis << " " << _dofsPerAxis << " " << _dofsPerAxis
+              << "            <DataItem DIMENSIONS=\"" << _dofsPerAxis << " " << _dofsPerAxis << " " << _dofsPerAxis
               << "\" NumberType=\"Float\" Precision=\"8\" Format=\"HDF\">\n";
           }
 
@@ -714,7 +719,7 @@ bool tarch::plotter::griddata::blockstructured::PeanoHDF5FileWriter::writeToFile
         dataset with center=node.
          */
 
-        /*std::filesystem::path file_path(_hdf5FileName);
+        /*fs::path file_path(_hdf5FileName);
         std::string xmfRelativeName = file_path.filename().string();
 
         if(_dimensions == 2) {
@@ -723,7 +728,7 @@ bool tarch::plotter::griddata::blockstructured::PeanoHDF5FileWriter::writeToFile
         unknownCenterType << "\">\n"
                          << "            <DataItem Format=\"HDF\" NumberType=\"Float\" Precision=\"8\" "
 
-                         << "Dimensions=\"" << _dofsPerAxis << " " << _dofsPerAxis << " " << _numUnknowns << "\">\n"
+                         << "DIMENSIONS=\"" << _dofsPerAxis << " " << _dofsPerAxis << " " << _numUnknowns << "\">\n"
                          << "              " << xmfRelativeName << ":/Patch_" << patchIndex << "/unknowns\n"
                          << "            </DataItem>\n"
                          << "          </Attribute>\n";
@@ -734,7 +739,7 @@ bool tarch::plotter::griddata::blockstructured::PeanoHDF5FileWriter::writeToFile
         unknownCenterType << "\">\n"
                      << "            <DataItem Format=\"HDF\" NumberType=\"Float\" Precision=\"8\" "
 
-                     << "Dimensions=\"" << _dofsPerAxis << " " << _dofsPerAxis << " " << _dofsPerAxis << " " <<
+                     << "DIMENSIONS=\"" << _dofsPerAxis << " " << _dofsPerAxis << " " << _dofsPerAxis << " " <<
         _numUnknowns << "\">\n"
                      << "              " << xmfRelativeName << ":/Patch_" << patchIndex << "/unknowns\n"
                      << "            </DataItem>\n"
@@ -748,22 +753,22 @@ bool tarch::plotter::griddata::blockstructured::PeanoHDF5FileWriter::writeToFile
         This approach always fails with invalid stride error.
          */
 
-        /*std::filesystem::path file_path(_hdf5FileName);
+        /*fs::path file_path(_hdf5FileName);
         std::string xmfRelativeName = file_path.filename().string();
 
          for (int i = 0; i < _numUnknowns; i++) {
               _xmfFileOut << "          <Attribute Name=\"unknown_" << i << "\" AttributeType=\"Scalar\" Center=\"" <<
         unknownCenterType << "\">\n"
-               << "            <DataItem ItemType=\"HyperSlab\" Dimensions=\"" << _dofsPerAxis * _dofsPerAxis << "\"
+               << "            <DataItem ItemType=\"HyperSlab\" DIMENSIONS=\"" << _dofsPerAxis * _dofsPerAxis << "\"
         NumberType=\"Float\" Precision=\"8\">\n"
 
-               << "             <DataItem Dimensions=\"3\" Format=\"XML\"> 0 " << i << " </DataItem>\n"  //START: Where
+               << "             <DataItem DIMENSIONS=\"3\" Format=\"XML\"> 0 " << i << " </DataItem>\n"  //START: Where
         to start reading in the array
-               << "             <DataItem Dimensions=\"3\" Format=\"XML\"> " << _dofsPerAxis * _dofsPerAxis << " 1
+               << "             <DataItem DIMENSIONS=\"3\" Format=\"XML\"> " << _dofsPerAxis * _dofsPerAxis << " 1
         </DataItem>\n"  // COUNT: How many elements you want to read along each axis
-               << "             <DataItem Dimensions=\"3\" Format=\"XML\"> 1 " << _numUnknowns << " </DataItem>\n"
+               << "             <DataItem DIMENSIONS=\"3\" Format=\"XML\"> 1 " << _numUnknowns << " </DataItem>\n"
         //STRIDE: How many elements to skip between each selection
-               << "             <DataItem Dimensions=\"" << _dofsPerAxis * _dofsPerAxis << " " << _numUnknowns << "\"
+               << "             <DataItem DIMENSIONS=\"" << _dofsPerAxis * _dofsPerAxis << " " << _numUnknowns << "\"
         Format=\"HDF\"> " << xmfRelativeName << ":/Patch_" << patchIndex << "/unknowns\n" << "</DataItem>\n"
 
                << "            </DataItem>\n"

@@ -6,7 +6,7 @@
 
 tarch::logging::Log     {{NAMESPACE | join("::")}}::{{CLASSNAME}}::{{CLASSNAME}}::_log("{{NAMESPACE | join("::")}}::{{CLASSNAME}}::{{CLASSNAME}}");
 
-std::bitset<Dimensions> {{NAMESPACE | join("::")}}::{{CLASSNAME}}::{{CLASSNAME}}::PeriodicBC = {{NAMESPACE | join("::")}}::PeriodicBC;
+std::bitset<DIMENSIONS> {{NAMESPACE | join("::")}}::{{CLASSNAME}}::{{CLASSNAME}}::PeriodicBC = {{NAMESPACE | join("::")}}::PeriodicBC;
 
 {{NAMESPACE | join("::")}}::{{CLASSNAME}}::{{CLASSNAME}}():
   _solverState(SolverState::GridConstruction),
@@ -118,7 +118,7 @@ void {{NAMESPACE | join("::")}}::{{CLASSNAME}}::startGridInitialisationStep() {
 void {{NAMESPACE | join("::")}}::{{CLASSNAME}}::finishGridInitialisationStep() {}
 
 void {{NAMESPACE | join("::")}}::{{CLASSNAME}}::startTimeStep() {
-  // [nk] Checks if _solverState is in the Suspended state and return.
+  // Checks if _solverState is in the Suspended state and return.
   // Prevents nullification of eigenvalues if the solver is suspended
   if (_solverState == SolverState::Suspended) {
     assertion(_solverState != SolverState::GridConstruction);
@@ -158,7 +158,7 @@ void {{NAMESPACE | join("::")}}::{{CLASSNAME}}::startTimeStep() {
 }
 
 void {{NAMESPACE | join("::")}}::{{CLASSNAME}}::finishTimeStep() {
-#ifdef Parallel
+#ifdef WITH_MPI
   double newMinTimeStamp = _minTimeStampThisTimeStep;
   double newMaxTimeStamp = _maxTimeStampThisTimeStep;
   double newMinVolumeH   = _minVolumeHThisTimeStep;
@@ -287,8 +287,12 @@ bool {{NAMESPACE | join("::")}}::{{CLASSNAME}}::isLastGridSweepOfTimeStep() cons
   return _solverState != SolverState::Suspended;
 }
 
-void {{NAMESPACE | join("::")}}::{{CLASSNAME}}::startSimulation() {}
+void {{NAMESPACE | join("::")}}::{{CLASSNAME}}::startSimulation() {
+  {{START_SIMULATION_IMPLEMENTATION}}
+}
 
-void {{NAMESPACE | join("::")}}::{{CLASSNAME}}::finishSimulation() {}
+void {{NAMESPACE | join("::")}}::{{CLASSNAME}}::finishSimulation() {
+  {{FINISH_SIMULATION_IMPLEMENTATION}}
+}
 
 {{ABSTRACT_SOLVER_USER_DEFINITIONS}}

@@ -12,15 +12,15 @@ void exahype2::dg::cellIntegral_patchwise_in_situ_GaussLegendre_functors(
   Flux                                           flux,
   NonConservativeProduct                         nonconservativeProduct,
   Source                                         source,
-  PointSources                                   pointSources,
-  const double* __restrict__                     quadratureNodes,
-  const double* __restrict__                     massMatrixDiagonal,
-  const double* __restrict__                     stiffnessMatrix,
-  const double* __restrict__                     derivativeOperator,
+  PointSources                                   /*pointSources*/,
+  const double* NOALIAS                     quadratureNodes,
+  const double* NOALIAS                     massMatrixDiagonal,
+  const double* NOALIAS                     stiffnessMatrix,
+  const double* NOALIAS                     derivativeOperator,
   bool                                           evaluateFlux,
   bool                                           evaluateNonconservativeProduct,
   bool                                           evaluateSource,
-  bool                                           evaluatePointSources
+  bool                                           /*evaluatePointSources*/
 ) {
   exahype2::enumerator::AoSLexicographicEnumerator enumeratorIn(
     1,           // number of cells in one memory chunk
@@ -44,16 +44,16 @@ void exahype2::dg::cellIntegral_patchwise_in_situ_GaussLegendre_functors(
   double* ncpValues       = evaluateNonconservativeProduct ? new double[unknowns]                      : nullptr;
 
   for (int currentCell=0; currentCell<cellData.numberOfCells; currentCell++) {
-    const double* __restrict__                  cellQin  = cellData.QIn[currentCell];
-    double* __restrict__                        cellQout = cellData.QOut[currentCell];
-    const tarch::la::Vector<Dimensions,double>  x        = cellData.cellCentre[currentCell];
-    const tarch::la::Vector<Dimensions,double>  h        = cellData.cellSize[currentCell];
+    const double* NOALIAS                  cellQin  = cellData.QIn[currentCell];
+    double* NOALIAS                        cellQout = cellData.QOut[currentCell];
+    const tarch::la::Vector<DIMENSIONS,double>  x        = cellData.cellCentre[currentCell];
+    const tarch::la::Vector<DIMENSIONS,double>  h        = cellData.cellSize[currentCell];
     const double                                t        = cellData.t;
     const double                                dt       = cellData.dt;
 
     const int nodesPerAxis = order+1;
     const int strideQ=unknowns+auxiliaryVariables;
-    const int nodesPerCell = getNodesPerCell(nodesPerAxis);
+    //const int nodesPerCell = getNodesPerCell(nodesPerAxis);
 
     dfor( dof, order+1 ) {
       for(int var=0; var<unknowns; var++){
@@ -62,12 +62,12 @@ void exahype2::dg::cellIntegral_patchwise_in_situ_GaussLegendre_functors(
 
       if(evaluateFlux){
         // direction in which flux contributions are being computed
-        for(int dim=0; dim<Dimensions; dim++)
+        for(int dim=0; dim<DIMENSIONS; dim++)
         for(int i=0; i<nodesPerAxis; i++){
           // compute contributing node real position
-          tarch::la::Vector<Dimensions,int> contributingNodeIndex = dof;
+          tarch::la::Vector<DIMENSIONS,int> contributingNodeIndex = dof;
           contributingNodeIndex[dim] = i;
-          tarch::la::Vector<Dimensions,double> position = getQuadraturePoint(
+          tarch::la::Vector<DIMENSIONS,double> position = getQuadraturePoint(
               x,
               h,
               contributingNodeIndex,
@@ -87,7 +87,7 @@ void exahype2::dg::cellIntegral_patchwise_in_situ_GaussLegendre_functors(
           // the mass matrix. We integrate over the whole cell, but the h-terms
           // are eliminated along the derivative direction.
           double coeff = stiffnessMatrix[i+dof(dim)*nodesPerAxis];
-          for (int dd=0; dd<Dimensions; dd++) {
+          for (int dd=0; dd<DIMENSIONS; dd++) {
             coeff *= (dd==dim) ? 1.0 : massMatrixDiagonal[ dof(dd) ] * h(dd);
           }
 
@@ -99,7 +99,7 @@ void exahype2::dg::cellIntegral_patchwise_in_situ_GaussLegendre_functors(
 
       if(evaluateSource){
         //compute real node position
-        tarch::la::Vector<Dimensions,double> position = getQuadraturePoint(
+        tarch::la::Vector<DIMENSIONS,double> position = getQuadraturePoint(
           x,
           h,
           dof,
@@ -116,7 +116,7 @@ void exahype2::dg::cellIntegral_patchwise_in_situ_GaussLegendre_functors(
           sourceValues
         );
 
-        #if Dimensions==2
+        #if DIMENSIONS==2
         double coeff = massMatrixDiagonal[ dof(0) ] * massMatrixDiagonal[ dof(1) ] * tarch::la::volume(h);
         #else
         double coeff = massMatrixDiagonal[ dof(0) ] * massMatrixDiagonal[ dof(1) ] * massMatrixDiagonal[ dof(2) ] * tarch::la::volume(h);
@@ -131,7 +131,7 @@ void exahype2::dg::cellIntegral_patchwise_in_situ_GaussLegendre_functors(
 
       if (evaluateNonconservativeProduct) {
         //compute real node position
-        tarch::la::Vector<Dimensions,double> position = getQuadraturePoint(
+        tarch::la::Vector<DIMENSIONS,double> position = getQuadraturePoint(
           x,
           h,
           dof,
@@ -141,11 +141,11 @@ void exahype2::dg::cellIntegral_patchwise_in_situ_GaussLegendre_functors(
 
         // Mass matrix.
         double coeff = 1.0;
-        for (int dd=0; dd<Dimensions; dd++) {
+        for (int dd=0; dd<DIMENSIONS; dd++) {
           coeff *= massMatrixDiagonal[ dof(dd) ] * h(dd);
         }
 
-        for(int dim=0; dim<Dimensions; dim++) {
+        for(int dim=0; dim<DIMENSIONS; dim++) {
           //computes gradient values in all directions for the given node
           std::fill(gradientValues, &gradientValues[strideQ-1], 0.0);
 
@@ -153,7 +153,7 @@ void exahype2::dg::cellIntegral_patchwise_in_situ_GaussLegendre_functors(
 
           // computing gradients in direction dim
           for(int node=0; node<nodesPerAxis; node++){
-            tarch::la::Vector<Dimensions,int> contributingNodeIndex = dof;
+            tarch::la::Vector<DIMENSIONS,int> contributingNodeIndex = dof;
             contributingNodeIndex[dim] = node;
             const double coeffDerivative = invDx * derivativeOperator[node + nodesPerAxis*dof(dim)];
 
@@ -200,7 +200,7 @@ void exahype2::dg::reduceMaxEigenvalue_patchwise_functors(
   const int                               unknowns,
   const int                               auxiliaryVariables,
   MaxEigenvalue                           maxEigenvalue,
-  const double* __restrict__              QuadratureNodes1d
+  const double* NOALIAS              QuadratureNodes1d
 ) {
   ::exahype2::enumerator::AoSLexicographicEnumerator  enumerator(
     1, // number of patches stored per continuous memory segment
@@ -214,7 +214,7 @@ void exahype2::dg::reduceMaxEigenvalue_patchwise_functors(
     double eigenvalue = std::numeric_limits<double>::min();
 
     dfor(k,order+1) {
-      for(int direction=0; direction<Dimensions; direction++) {
+      for(int direction=0; direction<DIMENSIONS; direction++) {
         double nodeEigenvalue = maxEigenvalue(
           cellData.QOut[cellIndex] + enumerator(0,k,0),
           getQuadraturePoint(
@@ -241,12 +241,12 @@ void exahype2::dg::reduceMaxEigenvalue_patchwise_functors(
 
 
 void exahype2::dg::internal::copySolution(
-  const double* __restrict__                    cellQin,
+  const double* NOALIAS                    cellQin,
   const int                                     order,
   const int                                     unknowns,
   const int                                     auxiliaryVariables,
-  const tarch::la::Vector<Dimensions,int>&      node,
-  double* __restrict__                          cellQout
+  const tarch::la::Vector<DIMENSIONS,int>&      node,
+  double* NOALIAS                          cellQout
 ) {
   const int nodeSerialised = peano4::utils::dLinearised( node, order+1 );
   for(int var=0; var<unknowns+auxiliaryVariables; var++) {
@@ -259,8 +259,8 @@ void exahype2::dg::multiplyWithInvertedMassMatrix_GaussLegendre(
   ::exahype2::CellData<double, double>&          cellData,
   const int                                      order,
   const int                                      unknowns,
-  const int                                      auxiliaryVariables,
-  const double* __restrict__                     massMatrixDiagonal1d
+  const int                                      /*auxiliaryVariables*/,
+  const double* NOALIAS                     massMatrixDiagonal1d
 ) {
   exahype2::enumerator::AoSLexicographicEnumerator enumerator(
     1,           // number of cells in one memory chunk
@@ -272,9 +272,9 @@ void exahype2::dg::multiplyWithInvertedMassMatrix_GaussLegendre(
 
   for (int currentCell=0; currentCell<cellData.numberOfCells; currentCell++) {
     dfor( dof, order+1 ) {
-      double* __restrict__  cellQInOut = cellData.QOut[currentCell];
+      double* NOALIAS  cellQInOut = cellData.QOut[currentCell];
 
-      #if Dimensions==2
+      #if DIMENSIONS==2
       double diagonal = massMatrixDiagonal1d[ dof(0) ] * massMatrixDiagonal1d[ dof(1) ] * (cellData.cellSize[currentCell])(0) * (cellData.cellSize[currentCell])(1);
       #else
       double diagonal = massMatrixDiagonal1d[ dof(0) ]

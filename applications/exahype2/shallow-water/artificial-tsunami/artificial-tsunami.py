@@ -10,7 +10,7 @@ sys.path.insert(0, os.path.abspath(".."))
 from PDE import *
 
 initial_conditions = """
-  static tarch::reader::TopologyParser topologyParser(
+  static tarch::reader::NetCDFFieldParser fieldParser(
     \"artificial_bath_1000.nc\",
     \"artificial_displ_1000.nc\",
     DomainSize(0),
@@ -19,21 +19,21 @@ initial_conditions = """
     DomainOffset(1)
   );
 
-  const double bathymetryBeforeEarthquake = topologyParser.sampleTopology(x(0), x(1));
-  const double displacement               = topologyParser.sampleDisplacement(x(0), x(1));
+  const double bathymetryBeforeEarthquake = fieldParser.sampleTopology(x(0), x(1));
+  const double displacement               = fieldParser.sampleDisplacement(x(0), x(1));
   const double bathymetryAfterEarthquake  = bathymetryBeforeEarthquake + displacement;
 
-  Q[s::h]  = -std::min(bathymetryBeforeEarthquake, 0.0);
-  Q[s::hu] = 0.0;
-  Q[s::hv] = 0.0;
-  Q[s::z]  = bathymetryAfterEarthquake;
+  Q[Shortcuts::h]  = -std::min(bathymetryBeforeEarthquake, 0.0);
+  Q[Shortcuts::hu] = 0.0;
+  Q[Shortcuts::hv] = 0.0;
+  Q[Shortcuts::z]  = bathymetryAfterEarthquake;
 """
 
 boundary_conditions = """
-  Qoutside[s::h]  = Qinside[s::h];
-  Qoutside[s::hu] = -Qinside[s::hu];
-  Qoutside[s::hv] = -Qinside[s::hv];
-  Qoutside[s::z]  = Qinside[s::z];
+  Qoutside[Shortcuts::h]  = Qinside[Shortcuts::h];
+  Qoutside[Shortcuts::hu] = -Qinside[Shortcuts::hu];
+  Qoutside[Shortcuts::hv] = -Qinside[Shortcuts::hv];
+  Qoutside[Shortcuts::z]  = Qinside[Shortcuts::z];
 """
 
 refinement_criterion = """
@@ -85,7 +85,7 @@ aderdg_solver.set_plotter(args.plotter)
 aderdg_solver.add_kernel_optimisations(is_linear=False, polynomials=exahype2.solvers.aderdg.Polynomials.Gauss_Legendre)
 aderdg_solver.add_user_solver_includes(
     """
-#include "tarch/reader/TopologyParser.h"
+#include "tarch/reader/NetCDFFieldParser.h"
 """
 )
 
@@ -117,7 +117,7 @@ project.set_global_simulation_parameters(
     ],
 )
 
-project.set_load_balancer(f"new ::exahype2::LoadBalancingConfiguration({args.load_balancing_quality}, 1, {args.trees_init}, {args.trees})")
+project.set_load_balancer(f"new ::exahype2::LoadBalancingConfiguration({args.load_balancing_quality}, 1, {args.trees}, {args.trees})")
 project.set_Peano4_installation("../../../../", mode=peano4.output.string_to_mode(args.build_mode))
 project = project.generate_Peano4_project(verbose=False)
 for const_name, const_info in constants.items():

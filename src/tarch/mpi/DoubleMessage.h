@@ -11,7 +11,7 @@
 #include <string>
 
 
-#ifdef Parallel
+#ifdef WITH_MPI
   #include <mpi.h>
   #include <functional>
 #endif
@@ -43,7 +43,7 @@ struct tarch::mpi::DoubleMessage {
     DoubleMessage(const DoubleMessage& copy) = default;
 
 
-    #ifdef Parallel
+    #ifdef WITH_MPI
     /**
      * Hands out MPI datatype if we work without the LLVM MPI extension.
      * If we work with this additional feature, this is the routine where
@@ -62,7 +62,7 @@ struct tarch::mpi::DoubleMessage {
     static MPI_Datatype  getMultiscaleDataExchangeDatatype();
 
     [[clang::map_mpi_datatype]]
-    static MPI_Datatype  getGlobalCommunciationDatatype();
+    static MPI_Datatype  getGlobalCommunicationDatatype();
 
     [[clang::map_mpi_datatype]]
     static void  freeForkDatatype();
@@ -77,7 +77,7 @@ struct tarch::mpi::DoubleMessage {
     static void  freeMultiscaleDataExchangeDatatype();
 
     [[clang::map_mpi_datatype]]
-    static void  freeGlobalCommunciationDatatype();
+    static void  freeGlobalCommunicationDatatype();
 
     /**
      * @return The rank of the sender of an object. It only make ssense to call
@@ -125,7 +125,7 @@ struct tarch::mpi::DoubleMessage {
     DoubleMessage( ObjectConstruction ):
         DoubleMessage() {}
     
-#ifdef Parallel
+#ifdef WITH_MPI
     static void sendAndPollDanglingMessages(const tarch::mpi::DoubleMessage& message, int destination, int tag, MPI_Comm communicator=tarch::mpi::Rank::getInstance().getCommunicator());
     static void receiveAndPollDanglingMessages(tarch::mpi::DoubleMessage& message, int source, int tag, MPI_Comm communicator=tarch::mpi::Rank::getInstance().getCommunicator() );
 #endif
@@ -138,7 +138,7 @@ struct tarch::mpi::DoubleMessage {
 
 
 
-    #ifdef Parallel
+    #ifdef WITH_MPI
     private:
       int                  _senderDestinationRank;
 

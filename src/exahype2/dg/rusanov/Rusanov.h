@@ -20,7 +20,7 @@
 #include "peano4/grid/GridControlEvent.h"
 #include "peano4/utils/Globals.h"
 
-#if defined(GPUOffloadingOMP)
+#if defined(WITH_GPU_OMP_TARGET)
 #include "exahype2/dg/rusanov/omp/Rusanov.h"
 #endif
 
@@ -100,19 +100,19 @@ namespace exahype2 {
         ::exahype2::dg::Flux                         flux,
         ::exahype2::dg::NonConservativeProduct       ncp,
         ::exahype2::dg::MaxEigenvalue                maxEigenvalue,
-        const tarch::la::Vector<Dimensions,double>&  faceCentre,
-        const tarch::la::Vector<Dimensions,double>&  cellSize,
+        const tarch::la::Vector<DIMENSIONS,double>&  faceCentre,
+        const tarch::la::Vector<DIMENSIONS,double>&  cellSize,
         double                                       t,
         double                                       dt,
         int                                          order,
         int                                          unknowns,
         int                                          auxiliaryVariables,
         int                                          faceNumber,
-        const double* __restrict__                   quadraturePoints,
+        const double* NOALIAS                   quadraturePoints,
         bool                                         useFlux,
         bool                                         useNcp,
-        const double* __restrict__                   projectedValues,
-        double* __restrict__                         solution
+        const double* NOALIAS                   projectedValues,
+        double* NOALIAS                         solution
       );
 
 
@@ -124,136 +124,20 @@ namespace exahype2 {
         ::exahype2::dg::Flux                         flux,
         ::exahype2::dg::NonConservativeProduct       ncp,
         ::exahype2::dg::MaxEigenvalue                maxEigenvalue,
-        const tarch::la::Vector<Dimensions,double>&  faceCentre,
-        const tarch::la::Vector<Dimensions,double>&  cellSize,
+        const tarch::la::Vector<DIMENSIONS,double>&  faceCentre,
+        const tarch::la::Vector<DIMENSIONS,double>&  cellSize,
         double                                       t,
         double                                       dt,
         int                                          order,
         int                                          unknowns,
         int                                          auxiliaryVariables,
         int                                          faceNumber,
-        const double* __restrict__                   quadraturePoints,
+        const double* NOALIAS                   quadraturePoints,
         bool                                         useFlux,
         bool                                         useNcp,
-        const double* __restrict__                   projectedValues,
-        double* __restrict__                         solution
+        const double* NOALIAS                   projectedValues,
+        double* NOALIAS                         solution
       );
-
-
-      /**
-       * Delegate to generic implementation in parent directory.
-       *
-       * static keyword required to avoid multiple definition linker errors.
-       */
-      static void cellIntegral_patchwise_in_situ_GaussLegendre_functors(
-        ::exahype2::CellData<double, double>&          cellData,
-        const int                                      order,
-        const int                                      unknowns,
-        const int                                      auxiliaryVariables,
-        Flux                                           flux,
-        NonConservativeProduct                         nonConservativeProduct,
-        Source                                         source,
-        PointSources                                   pointSources,
-        const double* __restrict__                     QuadratureNodes1d,
-        const double* __restrict__                     MassMatrixDiagonal1d,
-        const double* __restrict__                     StiffnessMatrix1d,
-        const double* __restrict__                     DerivativeOperator1d,
-        bool                                           evaluateFlux,
-        bool                                           evaluateNonconservativeProduct,
-        bool                                           evaluateSource,
-        bool                                           evaluatePointSources
-      ) {
-        ::exahype2::dg::cellIntegral_patchwise_in_situ_GaussLegendre_functors(
-            cellData,
-            order, unknowns, auxiliaryVariables,
-            flux,  nonConservativeProduct,  source,  pointSources,
-            QuadratureNodes1d,
-            MassMatrixDiagonal1d,
-            StiffnessMatrix1d,
-            DerivativeOperator1d,
-            evaluateFlux,  evaluateNonconservativeProduct,  evaluateSource,  evaluatePointSources
-          );
-      }
-
-
-      /**
-       * Delegate to generic implementation.
-       *
-       * static keyword required to avoid multiple definition linker errors.
-       */
-      static void multiplyWithInvertedMassMatrix_GaussLegendre(
-        ::exahype2::CellData<double, double>&          cellData,
-        const int                                      order,
-        const int                                      unknowns,
-        const int                                      auxiliaryVariables,
-        const double* __restrict__                     MassMatrixDiagonal1d
-      ) {
-        ::exahype2::dg::multiplyWithInvertedMassMatrix_GaussLegendre(
-          cellData,
-          order, unknowns, auxiliaryVariables, MassMatrixDiagonal1d
-        );
-      }
-
-
-      /**
-       * Delegate to generic implementation.
-       *
-       * static keyword required to avoid multiple definition linker errors.
-       */
-      static void integrateOverRiemannSolutionsAndAddToVolume_GaussLegendre(
-        const double* const __restrict__    faceQLeft,
-        const double* const __restrict__    faceQRight,
-        const double* const __restrict__    faceQBottom,
-        const double* const __restrict__    faceQUp,
-        int                                 order,
-        int                                 unknowns,
-        const int                           auxiliaryVariables,
-        const tarch::la::Vector<2,double>&  cellSize,
-        const double* const __restrict__    BasisFunctionValuesLeft,
-        const double* __restrict__          MassMatrixDiagonal1d,
-        double* __restrict__                cellQ
-      ) {
-        ::exahype2::dg::integrateOverRiemannSolutionsAndAddToVolume_GaussLegendre(
-          faceQLeft,  faceQRight,  faceQBottom,  faceQUp,
-          order, unknowns, auxiliaryVariables,
-          cellSize,
-          BasisFunctionValuesLeft,
-          MassMatrixDiagonal1d,
-          cellQ
-        );
-      }
-
-
-      /**
-       * Delegate to generic implementation.
-       *
-       * static keyword required to avoid multiple definition linker errors.
-       */
-      static void integrateOverRiemannSolutionsAndAddToVolume_GaussLegendre(
-        const double* const __restrict__    faceQLeft,
-        const double* const __restrict__    faceQRight,
-        const double* const __restrict__    faceQBottom,
-        const double* const __restrict__    faceQUp,
-        const double* const __restrict__    faceQFront,
-        const double* const __restrict__    faceQBack,
-        int                                 order,
-        int                                 unknowns,
-        const int                           auxiliaryVariables,
-        const tarch::la::Vector<3,double>&  cellSize,
-        const double* const __restrict__    BasisFunctionValuesLeft,
-        const double* __restrict__          MassMatrixDiagonal1d,
-        double* __restrict__                cellQ
-      ) {
-        ::exahype2::dg::integrateOverRiemannSolutionsAndAddToVolume_GaussLegendre(
-          faceQLeft,  faceQRight,  faceQBottom,  faceQUp, faceQFront, faceQBack,
-          order, unknowns, auxiliaryVariables,
-          cellSize,
-          BasisFunctionValuesLeft,
-          MassMatrixDiagonal1d,
-          cellQ
-        );
-      }
-
 
       template <
         typename Solver,

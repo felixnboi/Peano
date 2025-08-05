@@ -8,8 +8,6 @@
 
 {{SOLVER_INCLUDES}}
 
-#include "config.h"
-
 #include "exahype2/dg/CellIntegral.h"
 #include "exahype2/CellData.h"
 #include "exahype2/EnclaveBookkeeping.h"
@@ -24,7 +22,6 @@
 #include "tarch/CompilerSpecificSettings.h"
 
 #include "tarch/multicore/smartScheduling.h"
-#include "tarch/multicore/otter.h"
 
 #include "tarch/mpi/DoubleMessage.h"
 #include "tarch/mpi/IntegerMessage.h"
@@ -45,8 +42,8 @@ void {{NAMESPACE | join("::")}}::{{CLASSNAME}}::applyKernelToCell(
   const ::peano4::datamanagement::CellMarker& marker,
   double                                      timeStamp,
   double                                      timeStepSize,
-  double* __restrict__                        QIn,
-  double* __restrict__                        QOut
+  double* NOALIAS                        QIn,
+  double* NOALIAS                        QOut
 ) {
   ::exahype2::CellData cellData(
     QIn,
@@ -76,14 +73,14 @@ void {{NAMESPACE | join("::")}}::{{CLASSNAME}}::applyKernelToCell(
   const ::peano4::datamanagement::CellMarker& marker,
   double                                      t,
   double                                      dt,
-  const double* __restrict__                  linearCombinationOfPreviousShots
+  const double* NOALIAS                  linearCombinationOfPreviousShots
 ):
   ::exahype2::EnclaveTask<double>(
     _enclaveTaskTypeId,
     marker,
     t,
     dt,
-    #if Dimensions==2
+    #if DIMENSIONS==2
     tarch::allocateMemory({{NUMBER_OF_DOFS_PER_CELL_2D}}*({{NUMBER_OF_UNKNOWNS}}+{{NUMBER_OF_AUXILIARY_VARIABLES}}), tarch::MemoryLocation::Heap),
     nullptr,
     {{NUMBER_OF_DOFS_PER_CELL_2D}}*({{NUMBER_OF_UNKNOWNS}}+{{NUMBER_OF_AUXILIARY_VARIABLES}}),
@@ -119,7 +116,7 @@ void {{NAMESPACE | join("::")}}::{{CLASSNAME}}::applyKernelToCell(
   double                                      t,
   double                                      dt,
   std::shared_ptr< double[] >                 linearCombinationOfPreviousShots,
-  double* __restrict__                        output
+  double* NOALIAS                        output
 ):
   ::exahype2::EnclaveTask<double>(
     _enclaveTaskTypeId,
@@ -128,7 +125,7 @@ void {{NAMESPACE | join("::")}}::{{CLASSNAME}}::applyKernelToCell(
     dt,
     linearCombinationOfPreviousShots.get(),
     output,
-    #if Dimensions==2
+    #if DIMENSIONS==2
     {{NUMBER_OF_DOFS_PER_CELL_2D}}*({{NUMBER_OF_UNKNOWNS}}+{{NUMBER_OF_AUXILIARY_VARIABLES}}),
     {{NUMBER_OF_DOFS_PER_CELL_2D}}* {{NUMBER_OF_UNKNOWNS}},
     #else
@@ -204,7 +201,7 @@ void {{NAMESPACE | join("::")}}::{{CLASSNAME}}::moveTask(int rank, int tag, MPI_
 smartmpi::Task* {{NAMESPACE | join("::")}}::{{CLASSNAME}}::receiveTask(int rank, int tag, MPI_Comm communicator) {
   peano4::grid::GridTraversalEvent dummyEvent;
   const int NumberOfInputValues =
-    #if Dimensions==2
+    #if DIMENSIONS==2
     {{NUMBER_OF_DOUBLE_VALUES_IN_PATCH_PLUS_HALO_2D}};
     #else
     {{NUMBER_OF_DOUBLE_VALUES_IN_PATCH_PLUS_HALO_3D}};
@@ -293,7 +290,7 @@ smartmpi::Task* {{NAMESPACE | join("::")}}::{{CLASSNAME}}::receiveOutcome(int ra
   logInfo( "receiveOutcome(...)", "rank=" << rank << ", tag=" << tag );
   peano4::grid::GridTraversalEvent dummyEvent;
   const int NumberOfResultValues =
-    #if Dimensions==2
+    #if DIMENSIONS==2
     {{NUMBER_OF_DOUBLE_VALUES_IN_PATCH_2D}};
     #else
     {{NUMBER_OF_DOUBLE_VALUES_IN_PATCH_3D}};
@@ -399,7 +396,7 @@ bool {{NAMESPACE | join("::")}}::{{CLASSNAME}}::fuse( const std::list<Task*>& ot
   //
   bool foundOffloadingBranch = false;
 
-  #if defined(GPUOffloadingOMP)
+  #if defined(WITH_GPU_OMP_TARGET)
   if (targetDevice>=0) {
     foundOffloadingBranch = true;
     ::exahype2::dg::{{KERNEL_NAMESPACE}}::omp::{{FUSED_VOLUMETRIC_COMPUTE_KERNEL_CALL_STATELESS_GPU}}
@@ -413,7 +410,7 @@ bool {{NAMESPACE | join("::")}}::{{CLASSNAME}}::fuse( const std::list<Task*>& ot
   }
   #endif
 
-  #if defined(GPUOffloadingSYCL)
+  #if defined(WITH_GPU_SYCL)
   if (targetDevice>=0 or targetDevice==Host) {
     foundOffloadingBranch = true;
     ::exahype2::dg::{{KERNEL_NAMESPACE}}::sycl::{{FUSED_VOLUMETRIC_COMPUTE_KERNEL_CALL_STATELESS_GPU}}

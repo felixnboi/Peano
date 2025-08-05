@@ -20,6 +20,8 @@ from exahype2.solvers.PDETerms import PDETerms
 from exahype2.solvers.aderdg.Architectures import Architectures
 from exahype2.solvers.aderdg.LagrangeBasis import GaussLegendreBasis, GaussLobattoBasis
 
+from peano4.Logger import log
+
 """
 Used to have a central way for all of this class' descendants to differentiate between Gauss-Legendre
 and Gauss-Lobatto nodes, helps to avoid having to constantly pass a string and ensure that this string is
@@ -166,6 +168,8 @@ class ADERDG(object):
         self._use_half_precision                    = False
         self._precision = PrecisionType["double"]
 
+        self._additional_precisions = None
+
         # Used by children classes or setters in order to add constants or includes to the corresponding part
         self._solver_constants = ""
         self._user_action_set_includes = ""
@@ -191,7 +195,7 @@ class ADERDG(object):
         self._diffusive_source_term_implementation= PDETerms.None_Implementation
         self._point_sources_implementation        = PDETerms.None_Implementation
         self._init_point_sources_implementation   = PDETerms.None_Implementation
-        self._max_eigenvalue_implementation       = PDETerms.None_Implementation
+        self._max_eigenvalue_implementation       = PDETerms.User_Defined_Implementation
         self._adjust_solution_implementation      = PDETerms.None_Implementation
         self._material_param_implementation       = PDETerms.None_Implementation
         self._precision_criterion_implementation  = PDETerms.None_Implementation
@@ -298,7 +302,7 @@ Name:                   """
 Type:                   """
             + self.__class__.__module__
             + """
-Dimensions:             """
+DIMENSIONS:             """
             + str(self._dimensions)
             + """
 Use enclave tasking:    """
@@ -510,7 +514,7 @@ Material parameters:    """
         )
 
         self._rhs_estimates_projection.generator.load_store_compute_flag = "::peano4::grid::constructLoadStoreComputeFlag({},{},{})".format(
-            self._provide_cell_data_to_compute_kernels_default_guard(),
+            self._provide_face_data_to_compute_kernels_default_guard(),
             self._load_face_data_default_guard(),
             self._store_face_data_default_guard()
         )
@@ -730,7 +734,7 @@ Material parameters:    """
             self._store_face_data_default_guard()
             + " and not repositories::"
             + self.get_name_of_global_instance()
-            + ".PeriodicBC[marker.getSelectedFaceNumber()%Dimensions]"
+            + ".PeriodicBC[marker.getSelectedFaceNumber()%DIMENSIONS]"
             + " and not marker.hasBeenRefined() and fineGridFace"
             + self._name
             + "FaceLabel.getBoundary()"
@@ -767,15 +771,14 @@ Material parameters:    """
 #include "repositories/SolverRepository.h"
 """ + "#include <stdfloat>" if self._use_half_precision else ""
 
-    def add_to_Peano4_datamodel(self, datamodel, verbose):
-        if verbose:
-          print("Patch data")
-          print("----------")
-          print(str(self._current_time_step))
-          print("Patch overlap data")
-          print("----------")
-          print(str(self._rhs_estimates_projection))
-          print(str(self._flux_estimates_projection))
+    def add_to_Peano4_datamodel(self, datamodel):
+        log.debug("Patch data")
+        log.debug("----------")
+        log.debug(str(self._current_time_step))
+        log.debug("Patch overlap data")
+        log.debug("----------")
+        log.debug(str(self._rhs_estimates_projection))
+        log.debug(str(self._flux_estimates_projection))
         datamodel.add_cell(self._cell_label)
         datamodel.add_cell(self._current_time_step)
         datamodel.add_cell(self._previous_time_step)
@@ -1075,6 +1078,8 @@ Material parameters:    """
         d["CORRECTOR_COMPUTATION_PRECISION"]  = self._corrector_computation_precision
 
         d["COMPUTATION_PRECISIONS"] = self._predictor_computation_precisions[:]
+        if self._additional_precisions!=None and self._additional_precisions not in d["COMPUTATION_PRECISIONS"]:
+            d["COMPUTATION_PRECISIONS"].append(self._additional_precisions)            
         if self._corrector_computation_precision not in d["COMPUTATION_PRECISIONS"]:
             d["COMPUTATION_PRECISIONS"].append(self._corrector_computation_precision)
         if self._precompute_picard_precision!=False and self._precompute_picard_precision not in d["COMPUTATION_PRECISIONS"]:
@@ -1435,13 +1440,13 @@ def get_face_overlap_merge_implementation(patch_overlap):
         "UNKNOWNS": patch_overlap.no_of_unknowns,
     }
     Template = """
-#if Dimensions == 2
+#if DIMENSIONS == 2
   constexpr int SpaceFaceSize = {DOFS_PER_AXIS} * {UNKNOWNS}; // Order + 1
 #else
   constexpr int SpaceFaceSize = {DOFS_PER_AXIS} * {DOFS_PER_AXIS} * {UNKNOWNS}; // (Order + 1)^2
 #endif
 
-  const int faceDimension = marker.getSelectedFaceNumber() % Dimensions;
+  const int faceDimension = marker.getSelectedFaceNumber() % DIMENSIONS;
   // If the outer normal is positive, the normal points to the right so the face is on the right.
   const int faceLR = (marker.outerNormal()[faceDimension] > 0.0 ? 0 : 1);
 

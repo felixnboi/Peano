@@ -57,7 +57,13 @@ class peano4::maps::HierarchicalStackMap {
 
   public:
     HierarchicalStackMap();
-    ~HierarchicalStackMap();
+    ~HierarchicalStackMap() {
+      for (auto& p: _data) {
+        for (auto& pp: p._stackNumberToData) {
+          delete pp.second;
+        }
+      }
+    }
 
     bool empty(int treeId, int stackId) const;
 
@@ -77,7 +83,7 @@ class peano4::maps::HierarchicalStackMap {
      * everytime we lazily insert new stacks, we run risk that we break the
      * consistency of the underlying container. Originally, I worked with
      * thread-safe accessors only. This resulted in disappointing timings and
-     * notably speedup. With a carelfull distinction, I got down the runtime
+     * notably speedup. With a careful distinction, I got down the runtime
      * to two third of the original.
      *
      * @return A stack of type T. Actually, it is a pointer and this routine is
@@ -212,22 +218,10 @@ std::set<peano4::maps::StackKey>  peano4::maps::HierarchicalStackMap<T>::getKeys
   return result;
 }
 
-
-template <typename T>
-peano4::maps::HierarchicalStackMap<T>::~HierarchicalStackMap() {
-  for (auto& p: _data) {
-    for (auto& pp: p._stackNumberToData) {
-      delete pp.second;
-    }
-  }
-}
-
-
 template <typename T>
 peano4::maps::HierarchicalStackMap<T>::HierarchicalStackMap():
   _data(peano4::parallel::Node::MaxSpacetreesPerRank) {
 }
-
 
 template <typename T>
 void peano4::maps::HierarchicalStackMap<T>::garbageCollection(int spacetree) {

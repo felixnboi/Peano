@@ -39,7 +39,7 @@ void   tarch::mpi::DoubleMessage::setValue(double value) {
 
 
 
-#ifdef Parallel
+#ifdef WITH_MPI
 
 #if !defined(__MPI_ATTRIBUTES_LANGUAGE_EXTENSION__)
 MPI_Datatype tarch::mpi::DoubleMessage::Datatype = MPI_DATATYPE_NULL;
@@ -53,7 +53,7 @@ MPI_Datatype tarch::mpi::DoubleMessage::getForkDatatype() {
 
 
 [[clang::map_mpi_datatype]]
-MPI_Datatype tarch::mpi::DoubleMessage::getGlobalCommunciationDatatype() {
+MPI_Datatype tarch::mpi::DoubleMessage::getGlobalCommunicationDatatype() {
   return Datatype;
 }
 
@@ -86,7 +86,7 @@ void tarch::mpi::DoubleMessage::freeForkDatatype() {
 
 
 [[clang::map_mpi_datatype]]
-void tarch::mpi::DoubleMessage::freeGlobalCommunciationDatatype() {
+void tarch::mpi::DoubleMessage::freeGlobalCommunicationDatatype() {
   if (Datatype != MPI_DATATYPE_NULL){
     MPI_Type_free(&Datatype);
     Datatype = MPI_DATATYPE_NULL;
@@ -175,7 +175,7 @@ void tarch::mpi::DoubleMessage::initDatatype() {
   getJoinDatatype();
   getBoundaryExchangeDatatype();
   getMultiscaleDataExchangeDatatype();
-  getGlobalCommunciationDatatype();
+  getGlobalCommunicationDatatype();
   #endif
 }
 
@@ -186,7 +186,7 @@ void tarch::mpi::DoubleMessage::shutdownDatatype() {
   freeJoinDatatype();
   freeBoundaryExchangeDatatype();
   freeMultiscaleDataExchangeDatatype();
-  freeGlobalCommunciationDatatype();
+  freeGlobalCommunicationDatatype();
   #else
   MPI_Datatype type = Datatype;
   MPI_Type_free( &type );
@@ -248,7 +248,7 @@ void tarch::mpi::DoubleMessage::receive(
 }
 #endif
 
-#ifdef Parallel
+#ifdef WITH_MPI
 void tarch::mpi::DoubleMessage::sendAndPollDanglingMessages(const tarch::mpi::DoubleMessage& message, int destination, int tag, MPI_Comm communicator ) {
   tarch::mpi::DoubleMessage::send(
     message, destination, tag,

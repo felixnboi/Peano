@@ -117,11 +117,6 @@ class ArgumentParser(argparse.ArgumentParser):
             default="::exahype2::LoadBalancingConfiguration::UseNumberOfThreads",
             help="Number of trees (partitions) per rank after initial decomposition.",
         )
-        self.add_argument(
-            "--trees-init",
-            default="::exahype2::LoadBalancingConfiguration::UseNumberOfThreads",
-            help="Number of trees (partitions) per rank for initial decomposition.",
-        )
 
         self.add_argument(
             "-ti",
@@ -140,7 +135,7 @@ class ArgumentParser(argparse.ArgumentParser):
 
         self.add_argument(
             "-enclave",
-            "--use-enclave-tasking",
+            "--enclave-tasking",
             default=False,
             action="store_true",
             help="Use enclave tasking.",

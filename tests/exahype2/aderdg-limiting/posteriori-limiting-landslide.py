@@ -7,31 +7,33 @@ project = exahype2.Project(
     ["tests", "exahype2", "aderdg"], ".", executable="ADERDG-Limiting_pls"
 )
 
+parser = exahype2.ArgumentParser("ExaHyPE 2 - ADER-DG Limiting Testing Script")
+parser.set_defaults(
+    min_depth=3,
+    degrees_of_freedom=5,
+)
+args = parser.parse_args()
+
 use_aderdg = True
 use_fv = True
 use_limiting = use_aderdg and use_fv
 with_limiting = 1  # 0 - all ADER, 1 - limit, 2 - all FV
-build_modes = {
-    "Release": peano4.output.CompileMode.Release,
-    "Debug": peano4.output.CompileMode.Debug,
-}
-curr_build_mode = "Release"
 
 dimensions = 2
 min_level = 4
 max_depth = 0
 ndof = 5
-order = ndof - 1
+order = args.degrees_of_freedom - 1
 end_time = 3
 plot_interval = 0.05  # 0.05
 CFL = 0.5
 unknowns = {"h": 1, "hu": 1, "hv": 1, "z": 1}
 auxiliary = {}
 
-offset = [0.0, 0.0, 0.0][0:dimensions]
 size = [1.58, 1.58, 1.58][0:dimensions]
-max_h = 1.1 * min(size) / (3.0**min_level)
-min_h = max_h / (3.0**max_depth)
+offset = [0.0, 0.0, 0.0][0:dimensions]
+max_h = 1.1 * min(size) / (3.0**args.min_depth)
+min_h = max_h / (3.0**args.amr_levels)
 
 g = 9.81
 hThreshold = 1e-5
@@ -42,7 +44,7 @@ dmp_relaxation_parameter = 0.02  # the diff scaling
 landslide_zoo = {
     # avalanche-down-the-W
     "DownTheWForm": """
-  const tarch::la::Vector<Dimensions, double>& granularMaterialCenter = {{ {initCenterX}, {initCenterY} }};
+  const tarch::la::Vector<DIMENSIONS, double>& granularMaterialCenter = {{ {initCenterX}, {initCenterY} }};
   const bool nearCentre = tarch::la::norm2(x - granularMaterialCenter) < {initRadius};
   Q[0] = (nearCentre ? {initHeight} : 0.0); // Granular material height (h)
   Q[1] = 0.0;
@@ -60,7 +62,7 @@ landslide_zoo = {
     ),
     # avalanche-down-the-hyperbolic-par
     "DownTheHyperbolicPar": """
-  const tarch::la::Vector<Dimensions, double>& granularMaterialCenter = {{ {initCenterX}, {initCenterY} }};
+  const tarch::la::Vector<DIMENSIONS, double>& granularMaterialCenter = {{ {initCenterX}, {initCenterY} }};
   const bool nearCentre = tarch::la::norm2(x - granularMaterialCenter) < {initRadius};
   Q[0] = (nearCentre ? {initHeight} : 0.0); // Granular material height (h)
   Q[1] = 0.0;
@@ -80,7 +82,7 @@ landslide_zoo = {
     ),
     # avalanche-down-the-revolve-par
     "DownTheRevolvePar": """
-  const tarch::la::Vector<Dimensions, double>& granularMaterialCenter = {{ {initCenterX}, {initCenterY} }};
+  const tarch::la::Vector<DIMENSIONS, double>& granularMaterialCenter = {{ {initCenterX}, {initCenterY} }};
   const bool nearCentre = tarch::la::norm2(x - granularMaterialCenter) < {initRadius};
   Q[0] = (nearCentre ? {initHeight} : 0.0); // Granular material height (h)
   Q[1] = 0.0;
@@ -100,7 +102,7 @@ landslide_zoo = {
     ),
     # avalanche-down-the-slope-with-jump
     "DownTheSlopeWithJump": """
-  const tarch::la::Vector<Dimensions, double>& granularMaterialCenter = {{ {initCenterX}, {initCenterY} }};
+  const tarch::la::Vector<DIMENSIONS, double>& granularMaterialCenter = {{ {initCenterX}, {initCenterY} }};
   const bool nearCentre = tarch::la::norm2(x - granularMaterialCenter) < {initRadius};
   const double zeta{{ {initZetaDegree} * tarch::la::PI / 180.0}}; // translation from degrees to radians
   Q[0] = (nearCentre ? {initHeight} : 0.0); // Granular material height (h)
@@ -123,7 +125,7 @@ landslide_zoo = {
     ),
     # avalanche-down-the-slope-with-plateau
     "DownTheSlopeWithPlateau": """
-  const tarch::la::Vector<Dimensions, double>& granularMaterialCenter = {{ {initCenterX}, {initCenterY} }};
+  const tarch::la::Vector<DIMENSIONS, double>& granularMaterialCenter = {{ {initCenterX}, {initCenterY} }};
   const bool nearCentre = tarch::la::norm2(x - granularMaterialCenter) < {initRadius};
   const double zeta{{{initZetaDegree} * tarch::la::PI / 180.0}}; // translation from degrees to radians
   Q[0] = (nearCentre ? {initHeight} : 0.0); // Granular material height (h)
@@ -154,7 +156,7 @@ landslide_zoo = {
     ),
     # avalanche-down-the-slope
     "DownTheSlope": """
-  const tarch::la::Vector<Dimensions, double>& granularMaterialCenter = {{ {initCenterX}, {initCenterY} }};
+  const tarch::la::Vector<DIMENSIONS, double>& granularMaterialCenter = {{ {initCenterX}, {initCenterY} }};
   const bool nearCentre = tarch::la::norm2(x - granularMaterialCenter) < {initRadius};
   const double zeta{{{initZetaDegree} * tarch::la::PI / 180.0}}; // translation from degrees to radians
   Q[0] = (nearCentre ? {initHeight} : 0.0); // Granular material height (h)
@@ -430,7 +432,7 @@ project.set_global_simulation_parameters(
 )
 
 project.set_load_balancer("new ::exahype2::LoadBalancingConfiguration")
-project.set_Peano4_installation("../../../", build_modes[curr_build_mode])
+project.set_Peano4_installation("../../../", mode=peano4.output.string_to_mode(args.build_mode))
 project = project.generate_Peano4_project(verbose=False)
 project.set_fenv_handler(False)
-project.build(make_clean_first=True)
+project.build()

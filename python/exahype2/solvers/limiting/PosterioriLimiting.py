@@ -210,7 +210,7 @@ class PosterioriLimiting(object):
         self._action_set_spread_limiter_status.descend_invocation_order         = 1
         self._action_set_copy_convert_and_project_data.descend_invocation_order = 1000
 
-        # [nk] The limiter solver should be called to recompute TROUBLED cells and their neighbors LIMITER_TO_REGULAR based on the projections
+        # The limiter solver should be called to recompute TROUBLED cells and their neighbors LIMITER_TO_REGULAR based on the projections
         # that are sent from CopyAndConvertPatch action.
         update_patch_guard = (
            " and repositories::" + self.get_name_of_global_instance() + ".getSolverState()==" + self._name + "::SolverState::LimiterSolver"
@@ -308,7 +308,7 @@ class PosterioriLimiting(object):
             self._store_face_data_default_guard()
             + " and not repositories::"
             + self.get_name_of_global_instance()
-            + ".PeriodicBC[marker.getSelectedFaceNumber()%Dimensions]"
+            + ".PeriodicBC[marker.getSelectedFaceNumber()%DIMENSIONS]"
             + " and not marker.hasBeenRefined() and fineGridFace"
             + self._name
             + "FaceLabel.getBoundary()"
@@ -363,7 +363,7 @@ Type:                   """
         )
         return result
 
-    def add_to_Peano4_datamodel(self, datamodel, verbose):
+    def add_to_Peano4_datamodel(self, datamodel):
       datamodel.add_cell(self._cell_label)
       datamodel.add_face(self._face_label)
       if self._number_of_dmp_observables>0:

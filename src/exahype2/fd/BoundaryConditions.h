@@ -27,23 +27,23 @@ namespace exahype2 {
      */
     void applyBoundaryConditions(
       std::function< void(
-        const double* __restrict__                   Qinside,
-        double * __restrict__                        Qoutside,
-        const tarch::la::Vector<Dimensions,double>&  faceCentre,
-        const tarch::la::Vector<Dimensions,double>&  volumeH,
+        const double* NOALIAS                   Qinside,
+        double * NOALIAS                        Qoutside,
+        const tarch::la::Vector<DIMENSIONS,double>&  faceCentre,
+        const tarch::la::Vector<DIMENSIONS,double>&  volumeH,
         double                                       t,
         double                                       dt,
         int                                          normal
       ) >   boundaryCondition,
-      const tarch::la::Vector<Dimensions,double>&  faceCentre,
-      const tarch::la::Vector<Dimensions,double>&  patchSize,
+      const tarch::la::Vector<DIMENSIONS,double>&  faceCentre,
+      const tarch::la::Vector<DIMENSIONS,double>&  patchSize,
       double                                       t,
       double                                       dt,
       int                                          numberOfGridCellsPerPatchPerAxis,
       int                                          overlap,
       int                                          unknownsPlusAuxiliaryVariables,
       int                                          faceNumber,
-      double* __restrict__                         Q
+      double* NOALIAS                         Q
     );
 
     /**
@@ -66,9 +66,9 @@ namespace exahype2 {
 self._action_set_handle_boundary.TemplateHandleBoundary_KernelCalls = """
       ::exahype2::fd::applySommerfeldConditions(
         [&](
-          const double * __restrict__                  Q,
-          const tarch::la::Vector<Dimensions,double>&  faceCentre,
-          const tarch::la::Vector<Dimensions,double>&  gridCellH,
+          const double * NOALIAS                  Q,
+          const tarch::la::Vector<DIMENSIONS,double>&  faceCentre,
+          const tarch::la::Vector<DIMENSIONS,double>&  gridCellH,
           double                                       t,
           double                                       dt,
           int                                          normal
@@ -76,15 +76,15 @@ self._action_set_handle_boundary.TemplateHandleBoundary_KernelCalls = """
           return repositories::{{SOLVER_INSTANCE}}.maxEigenvalue( Q, faceCentre, gridCellH, t, dt, normal );
         },
         [&](
-          double * __restrict__                        Q,
-          const tarch::la::Vector<Dimensions,double>&  faceCentre,
-          const tarch::la::Vector<Dimensions,double>&  gridCellH
+          double * NOALIAS                        Q,
+          const tarch::la::Vector<DIMENSIONS,double>&  faceCentre,
+          const tarch::la::Vector<DIMENSIONS,double>&  gridCellH
         ) -> void {
           repositories::{{SOLVER_INSTANCE}}.initialCondition( Q, faceCentre, gridCellH, true );
         },
         marker.x(),
         marker.h(),
-        {{FACE_METADATA_ACCESSOR}}.getOldTimeStamp(marker.getSelectedFaceNumber()<Dimensions ? 1 : 0),
+        {{FACE_METADATA_ACCESSOR}}.getOldTimeStamp(marker.getSelectedFaceNumber()<DIMENSIONS ? 1 : 0),
         repositories::{{SOLVER_INSTANCE}}.getMinTimeStepSize(),
         {{NUMBER_OF_GRID_CELLS_PER_PATCH_PER_AXIS}},
         {{OVERLAP}},
@@ -104,20 +104,20 @@ self._action_set_handle_boundary.TemplateHandleBoundary_KernelCalls = """
      */
     void applySommerfeldConditions(
       std::function< double(
-        const double* __restrict__                   Q,
-        const tarch::la::Vector<Dimensions,double>&  faceCentre,
-        const tarch::la::Vector<Dimensions,double>&  gridCellH,
+        const double* NOALIAS                   Q,
+        const tarch::la::Vector<DIMENSIONS,double>&  faceCentre,
+        const tarch::la::Vector<DIMENSIONS,double>&  gridCellH,
         double                                       t,
         double                                       dt,
         int                                          normal
       ) >   maxEigenvalue,
       std::function< void(
-        double* __restrict__                         Q,
-        const tarch::la::Vector<Dimensions,double>&  faceCentre,
-        const tarch::la::Vector<Dimensions,double>&  gridCellH
+        double* NOALIAS                         Q,
+        const tarch::la::Vector<DIMENSIONS,double>&  faceCentre,
+        const tarch::la::Vector<DIMENSIONS,double>&  gridCellH
       ) >   farFieldSolution,
-      const tarch::la::Vector<Dimensions,double>&  faceCentre,
-      const tarch::la::Vector<Dimensions,double>&  patchSize,
+      const tarch::la::Vector<DIMENSIONS,double>&  faceCentre,
+      const tarch::la::Vector<DIMENSIONS,double>&  patchSize,
       double                                       t,
       double                                       dt,
       int                                          numberOfGridCellsPerPatchPerAxis,
@@ -125,9 +125,9 @@ self._action_set_handle_boundary.TemplateHandleBoundary_KernelCalls = """
       int                                          numberOfUnknowns,
       int                                          numberOfAuxiliaryVariables,
       int                                          faceNumber,
-      const tarch::la::Vector<Dimensions,double>&  systemOrigin,
-      double* __restrict__                         Qold,
-      double* __restrict__                         Qnew,
+      const tarch::la::Vector<DIMENSIONS,double>&  systemOrigin,
+      double* NOALIAS                         Qold,
+      double* NOALIAS                         Qnew,
       double                                       CheckpointTimeStamp
     );
 
@@ -139,15 +139,15 @@ self._action_set_handle_boundary.TemplateHandleBoundary_KernelCalls = """
      */
     void applySommerfeldConditions(
       std::function< double(
-        const double* __restrict__                   Q,
-        const tarch::la::Vector<Dimensions,double>&  faceCentre,
-        const tarch::la::Vector<Dimensions,double>&  gridCellH,
+        const double* NOALIAS                   Q,
+        const tarch::la::Vector<DIMENSIONS,double>&  faceCentre,
+        const tarch::la::Vector<DIMENSIONS,double>&  gridCellH,
         double                                       t,
         double                                       dt,
         int                                          normal
       ) >   maxEigenvalue,
-      const tarch::la::Vector<Dimensions,double>&  faceCentre,
-      const tarch::la::Vector<Dimensions,double>&  patchSize,
+      const tarch::la::Vector<DIMENSIONS,double>&  faceCentre,
+      const tarch::la::Vector<DIMENSIONS,double>&  patchSize,
       double                                       t,
       double                                       dt,
       int                                          numberOfGridCellsPerPatchPerAxis,
@@ -155,9 +155,9 @@ self._action_set_handle_boundary.TemplateHandleBoundary_KernelCalls = """
       int                                          numberOfUnknowns,
       int                                          numberOfAuxiliaryVariables,
       int                                          faceNumber,
-      const tarch::la::Vector<Dimensions,double>&  systemOrigin,
-      double* __restrict__                         Qold,
-      double* __restrict__                         Qnew,
+      const tarch::la::Vector<DIMENSIONS,double>&  systemOrigin,
+      double* NOALIAS                         Qold,
+      double* NOALIAS                         Qnew,
       double                                       CheckpointTimeStamp
     );
   }

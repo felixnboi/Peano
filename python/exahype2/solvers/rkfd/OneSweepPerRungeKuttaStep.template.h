@@ -45,9 +45,9 @@ class {{NAMESPACE | join("::")}}::{{CLASSNAME}}: public {{NAMESPACE | join("::")
      *  it is nullptr.
      */
     virtual ::exahype2::RefinementCommand refinementCriterion(
-      const double * __restrict__ Q, // Q[{{NUMBER_OF_UNKNOWNS}}+{{NUMBER_OF_AUXILIARY_VARIABLES}}],
-      const tarch::la::Vector<Dimensions,double>&  meshCellCentre,
-      const tarch::la::Vector<Dimensions,double>&  meshCellH,
+      const double * NOALIAS Q, // Q[{{NUMBER_OF_UNKNOWNS}}+{{NUMBER_OF_AUXILIARY_VARIABLES}}],
+      const tarch::la::Vector<DIMENSIONS,double>&  meshCellCentre,
+      const tarch::la::Vector<DIMENSIONS,double>&  meshCellH,
       double                                       t
     ) override;
     {% endif %}
@@ -55,9 +55,9 @@ class {{NAMESPACE | join("::")}}::{{CLASSNAME}}: public {{NAMESPACE | join("::")
 
     {% if INITIAL_CONDITIONS_IMPLEMENTATION=="<user-defined>" %}
     virtual void initialCondition(
-      double * __restrict__ Q,
-      const tarch::la::Vector<Dimensions,double>&  meshCellCentre,
-      const tarch::la::Vector<Dimensions,double>&  meshCellH,
+      double * NOALIAS Q,
+      const tarch::la::Vector<DIMENSIONS,double>&  meshCellCentre,
+      const tarch::la::Vector<DIMENSIONS,double>&  meshCellH,
       bool                                         gridIsConstructed
     ) override;
     {% endif %}
@@ -65,10 +65,10 @@ class {{NAMESPACE | join("::")}}::{{CLASSNAME}}: public {{NAMESPACE | join("::")
     
     {% if BOUNDARY_CONDITIONS_IMPLEMENTATION=="<user-defined>" %}
     virtual void boundaryConditions(
-      const double * __restrict__ Qinside, // Qinside[{{NUMBER_OF_UNKNOWNS}}+{{NUMBER_OF_AUXILIARY_VARIABLES}}]
-      double * __restrict__ Qoutside, // Qoutside[{{NUMBER_OF_UNKNOWNS}}+{{NUMBER_OF_AUXILIARY_VARIABLES}}]
-      const tarch::la::Vector<Dimensions,double>&  faceCentre,
-      const tarch::la::Vector<Dimensions,double>&  meshCellH,
+      const double * NOALIAS Qinside, // Qinside[{{NUMBER_OF_UNKNOWNS}}+{{NUMBER_OF_AUXILIARY_VARIABLES}}]
+      double * NOALIAS Qoutside, // Qoutside[{{NUMBER_OF_UNKNOWNS}}+{{NUMBER_OF_AUXILIARY_VARIABLES}}]
+      const tarch::la::Vector<DIMENSIONS,double>&  faceCentre,
+      const tarch::la::Vector<DIMENSIONS,double>&  meshCellH,
       double                                       t,
       int                                          normal
     )  override;

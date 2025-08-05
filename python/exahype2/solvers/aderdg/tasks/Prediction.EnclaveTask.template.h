@@ -2,8 +2,6 @@
 // use, please see the copyright notice at www.peano-framework.org
 #pragma once
 
-#include "config.h"
-
 #include "exahype2/EnclaveTask.h"
 
 #include "peano4/datamanagement/CellMarker.h"
@@ -30,7 +28,7 @@ private:
     const double                                    timeStamp,
     const double                                    timeStepSize,
     {{SOLUTION_STORAGE_PRECISION}}* NOALIAS         QIn,
-    {{SOLUTION_STORAGE_PRECISION}}* NOALIAS const   faces[2][TwoTimesD],
+    {{SOLUTION_STORAGE_PRECISION}}* NOALIAS const   faces[2][TWO_TIMES_D],
     {{SOLUTION_STORAGE_PRECISION}}* NOALIAS         QOut
   );
 
@@ -42,7 +40,7 @@ public:
     const double                                    timeStamp,
     const double                                    timeStepSize,
     {{SOLUTION_STORAGE_PRECISION}}* NOALIAS         QIn,
-    {{SOLUTION_STORAGE_PRECISION}}* NOALIAS const   faces[2][TwoTimesD],
+    {{SOLUTION_STORAGE_PRECISION}}* NOALIAS const   faces[2][TWO_TIMES_D],
     {{SOLUTION_STORAGE_PRECISION}}* NOALIAS         QOut
   );
 
