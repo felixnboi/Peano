@@ -4,7 +4,7 @@ import peano4
 import exahype2
 
 project = exahype2.Project(
-    ["tests", "exahype2", "aderdg"], ".", executable="ADERDG-Limiting"
+    ["tests", "exahype2", "aderdg"], ".", executable="ADERDG-Limiting-ples-fp16"
 )
 
 use_aderdg = True
@@ -22,11 +22,11 @@ min_level = 3
 max_depth = 0
 ndof = 6
 order = ndof - 1
-end_time = 2.0
+end_time = 3.0
 CFL = 0.5
 unknowns = {"rho": 1, "rhoU": 1, "rhoV": 1, "rhoE": 1}
 auxiliary = {}
-plot_interval = 0.00  # 0.05
+plot_interval = 0.05  # 0.05
 
 offset = [-1.0, -1.0, -1.0][0:dimensions]
 size = [2.0, 2.0, 2.0][0:dimensions]
@@ -149,9 +149,6 @@ if use_aderdg:
         max_cell_h=max_h,
         time_step_relaxation=CFL,
     )
-    aderdg_solver.add_kernel_optimisations(
-        precision = "float"
-    )
     aderdg_solver.set_implementation(
         flux=flux,
         max_eigenvalue=max_eval,
@@ -193,12 +190,12 @@ if use_limiting:
         dmp_differences_scaling=0.03,  # 0.04 works for depth 2, 0.02 works for depth 3
         physical_admissibility_criterion=isPhysicallyAdmissible,
     )
-    # limiter.set_limiter_precisions(
-    #     precision = "fp16"
-    # )
+    limiter.set_limiter_precisions(
+        precision = "fp16"
+    )
     project.add_solver(limiter)
 
-project.set_output_path("solutions_fp16")
+project.set_output_path("solutions_ples_fp16")
 
 project.set_global_simulation_parameters(
     dimensions=dimensions,

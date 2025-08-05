@@ -4,7 +4,7 @@ import peano4
 import exahype2
 
 project = exahype2.Project(
-    ["tests", "exahype2", "aderdg"], ".", executable="ADERDG-Limiting"
+    ["tests", "exahype2", "aderdg"], ".", executable="ADERDG-Limiting_pls"
 )
 
 use_aderdg = True
@@ -22,7 +22,7 @@ min_level = 4
 max_depth = 0
 ndof = 5
 order = ndof - 1
-end_time = 1
+end_time = 3
 plot_interval = 0.05  # 0.05
 CFL = 0.5
 unknowns = {"h": 1, "hu": 1, "hv": 1, "z": 1}
@@ -417,7 +417,7 @@ if use_limiting:
     )
     project.add_solver(limiter)
 
-project.set_output_path("solutions")
+project.set_output_path("solutions_pls")
 project.set_global_simulation_parameters(
     dimensions=dimensions,
     offset=offset[0:dimensions],

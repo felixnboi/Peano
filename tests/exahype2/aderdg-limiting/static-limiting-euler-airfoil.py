@@ -4,15 +4,15 @@ import peano4
 import exahype2
 
 project = exahype2.Project(
-    ["tests", "exahype2", "aderdg"], ".", executable="ADERDG-Limiting"
+    ["tests", "exahype2", "aderdg"], ".", executable="ADERDG-Limiting-slea"
 )
 
 dimensions = 2
 min_level = 4
 max_depth = 0
 order = 5
-end_time = 10
-plot_interval = 0.0  # 0.5
+end_time = 10.0
+plot_interval = 0.5  # 0.5
 
 offset = [-10, -60]
 size = [120, 120]
@@ -185,7 +185,7 @@ limiter = exahype2.solvers.limiting.StaticLimiting(
 )
 project.add_solver(limiter)
 
-project.set_output_path("solutions")
+project.set_output_path("solutions_slea")
 
 build_mode = peano4.output.CompileMode.Release
 
